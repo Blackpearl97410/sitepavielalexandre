@@ -105,3 +105,9 @@ Inspiration de présentation et de mouvement : [Halden / Hyperiux, pile de carte
 ## Infographie des trois parcours IA (26/11/2026)
 
 `assets/images/infographie-certifications-alexandre-paviel.webp` a été créée avec image_gen intégré à partir du portrait fourni par Alexandre, puis éditée avec le même outil à sa demande pour remplacer les vêtements par une surchemise bleu nuit et un t-shirt écru. PNG et prompts conservés dans `../Assets_Source/Certifications_IA/`. Les intitulés pédagogiques simplifiés s’appuient sur les fiches officielles [RS6776](https://www.francecompetences.fr/recherche/rs/6776/), [RS7283](https://www.francecompetences.fr/recherche/rs/7283/) et [RS7344](https://www.francecompetences.fr/recherche/rs/7344/). Les liens vers ces fiches sont présents dans la carte HTML.
+
+## Orbe Tempo
+
+Le portrait en veste grise détouré pour la signature est réutilisé dans l’accueil. Les particules reprennent le rendu Working du composant [Thinking Orb d’adrielzimbril / Space UI](https://21st.dev/@adrielzimbril/components/thinking-orb). Le rendu Canvas est adapté en JavaScript natif. Le code source et la licence MIT sont référencés dans `assets/vendor/thinking-orb/`.
+
+L’avatar `assets/images/avatar-hermes.png` est une caricature BD d’Alexandre, créée avec ImageGen à partir de son portrait. Le [scénario et le prompt de l’avatar](docs/scenario-hermes.md) sont conservés dans le dossier de travail.
