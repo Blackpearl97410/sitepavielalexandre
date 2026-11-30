@@ -200,21 +200,6 @@
 
 body:has(#menu:not([hidden])) .tempo-assistant { z-index: 39; }
 
-body.hermes-on-rail:has(.tempo-dock:not([hidden])) #navigation::after {
-  position: absolute;
-  inset: 100% 0 auto;
-  height: var(--hermes-rail-height);
-  border-bottom: 1px solid #11182019;
-  background: #edf4fb;
-  pointer-events: none;
-  content: "";
-}
-
-body.tempo-over-hero.hermes-on-rail:has(.tempo-dock:not([hidden])) #navigation::after {
-  border-color: #a2dcca24;
-  background: #0a1a20;
-}
-
 body.hermes-on-rail main > section {
   scroll-margin-top: calc(var(--header-height) + var(--hermes-rail-height) + 16px);
 }
