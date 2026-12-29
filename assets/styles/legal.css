@@ -34,4 +34,5 @@ li + li { margin-top: 10px; }
 .privacy-state p { margin: 0; }
 .legal-source { color: var(--muted); font-size: 12px; }
 @media(max-width:540px) { .legal-header { padding: 22px 20px; }.legal-content { padding: 44px 20px; }.legal-intro { font-size: 18px; }.legal-footer { padding-inline: 20px; }h2 { font-size: 24px; } }
+@media(max-width:767px),(pointer:coarse) { .legal-brand,.legal-home { display: inline-flex; align-items: center; min-height: 44px; } }
 @media print { .legal-header, .legal-footer, .consent-banner, .consent-actions { display: none; }.legal-content { max-width: none; padding: 0; }body { background: #fff; font-size: 11pt; }section { break-inside: avoid; } }

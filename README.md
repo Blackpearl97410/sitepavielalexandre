@@ -1,6 +1,6 @@
 # Alexandre Paviel — Formation et conseil IA
 
-Site vitrine d’Alexandre Paviel, formateur et consultant IA à La Réunion. Version HTML, CSS et JavaScript avec une copie locale de Three.js pour la vue éclatée 3D. Un build statique léger prépare les fichiers publiables.
+Site vitrine d’Alexandre Paviel, formateur et consultant IA à La Réunion. Version HTML, CSS et JavaScript avec des copies locales de Three.js (scènes 3D) et de GSAP (animations au défilement). Un build statique léger prépare les fichiers publiables.
 
 ## Lancer en local
 
@@ -43,7 +43,9 @@ La CSP est délivrée par une balise HTML, pas par un en-tête HTTP. HSTS, `X-Co
 
 - `index.html` : page principale, huit offres, démonstrations, boîte à outils, tutorat, certifications, témoignages et FAQ.
 - `assets/styles/` et `assets/scripts/` : styles et interactions, dont l’éventail des offres, les outils défilants et le consentement YouTube.
-- `assets/vendor/three/` : Three.js 0.187.0, modules et licence MIT servis localement.
+- `assets/scripts/atelier/` : l’atelier 3D. `studio.mjs` (éclairage, finitions, cycle de vie), `horlogerie.mjs` (pièces), `mouvement.mjs` (accueil), `lettres.mjs` et `lettres-gabarito.mjs` (signature).
+- `assets/scripts/relief.js` et `assets/styles/relief.css` : perspective, ombres et entrées en profondeur des blocs HTML.
+- `assets/vendor/three/` : Three.js 0.187.0 minifié et licence MIT ; `assets/vendor/gsap/` : GSAP 3.15.1 et ScrollTrigger. Provenance et empreintes dans les fichiers `SOURCE.txt`.
 - `assets/images/`, `assets/videos/`, `assets/fonts/` : médias et polices servis localement.
 - `mentions-legales.html`, `cgv.html`, `cgu.html`, `confidentialite.html`, `cookies.html` : informations légales et gestion des choix cookies.
 - `LICENSE` et `CREDITS.md` : licence du gabarit et crédits des médias.
@@ -52,13 +54,22 @@ La CSP est délivrée par une balise HTML, pas par un en-tête HTTP. HSTS, `X-Co
 
 ## Comportements
 
+### Scènes 3D
+
+- **Accueil** : mouvement mécanique qui affiche l’heure du visiteur. Rouages engrenés selon leur nombre de dents, balancier, lunette cannelée. Le portrait est un plan de la scène : il projette son ombre et passe derrière la cage orbitale. Au défilement, les couches s’écartent.
+- **« Une tâche. Une méthode »** : cinq plaques et cinq objets modelés. À partir de 1100 × 660 px, la section reste en place pendant que la vue s’ouvre puis parcourt les composantes ; en dessous, ouverture au bouton.
+- **Signature** : le nom en lettres extrudées, calées sur la position des lettres HTML.
+
+Les géométries, textures et éclairages sont calculés dans le navigateur : aucun modèle ni fichier HDR à télécharger. Chaque scène s’arrête hors écran, réduit sa définition si l’appareil ralentit et rend une image fixe avec la réduction des mouvements. Sans WebGL 2, en économie de données ou après une perte du contexte graphique, l’accueil revient à l’orbe 2D, la vue éclatée à sa version CSS et la signature au titre HTML.
+
+
 La vue éclatée utilise des géométries, éclairages et ombres WebGL 2. Le module Three.js se charge à l’approche de la section, sans service tiers. Les rendus sont suspendus à l’arrêt et hors écran ; la réduction des mouvements supprime les transitions. Les boutons et la touche Échap restent utilisables au clavier. La vue CSS sert de secours sans WebGL, lors d’une perte du contexte graphique et à l’ouverture directe du fichier HTML ; utiliser le serveur local ci-dessus pour voir la 3D.
 
 Les huit offres sont présentées en éventail avec commandes manuelles, rotation automatique et pause. Une grille complète reste accessible. Les animations respectent la préférence de réduction des mouvements.
 
 Sur écran tactile, un balayage horizontal sur la carte passe à l’offre suivante ou précédente. Le défilement vertical et le zoom restent natifs. Le geste est désactivé dans la grille et pendant la lecture des détails ; un simple appui conserve l’ouverture « En savoir plus ».
 
-Les treize outils défilent horizontalement, avec des commandes accessibles et une pause. Un geste tactile, un défilement horizontal au pavé tactile ou une flèche passe en lecture manuelle ; « Reprendre » relance le défilement automatique. L’inertie tactile reste gérée par le navigateur. La FAQ comporte cinq questions courtes. L’infographie des trois parcours RS peut être agrandie.
+Les treize emblèmes sont des modèles 3D à fond transparent (`atelier/outils.mjs` pour le rendu, `atelier/outils-modeles.mjs` pour les formes) : ils tournent avec le défilement et suivent la souris ; sans WebGL, une image transparente du même modèle s’affiche. Les treize outils défilent horizontalement, avec des commandes accessibles et une pause. Un geste tactile, un défilement horizontal au pavé tactile ou une flèche passe en lecture manuelle ; « Reprendre » relance le défilement automatique. L’inertie tactile reste gérée par le navigateur. La FAQ comporte cinq questions courtes. L’infographie des trois parcours RS peut être agrandie.
 
 Le lecteur YouTube est chargé uniquement après accord. Le choix peut être modifié depuis « Mes choix cookies ». Le formulaire de contact transmet les champs par POST HTTPS à FormSubmit pour les relayer vers `unisonore@gmail.com`, sans ouvrir la messagerie du visiteur. La vérification anti-robot du service est conservée et un champ leurre limite les robots simples. La page `merci.html` sert de retour après traitement par le service. Le lien email direct reste disponible séparément.
 

@@ -32,3 +32,4 @@
 .consent-banner .consent-button { flex: none; min-height: 44px; padding: 8px 13px; font-size: 12px; }
 .consent-banner .consent-more { display: inline; margin: 0; font-size: 12px; color: #0a665e; }
 @media(max-width:540px) { .consent-banner { display: grid; gap: 7px; left: 10px; bottom: 10px; width: calc(100% - 20px); padding: 10px 12px; }.consent-banner p { max-width: none; font-size: 12px; }.consent-banner .consent-actions { justify-content: end; }.consent-banner .consent-button { min-height: 44px; padding-inline: 14px; }.consent-banner .consent-more { font-size: 11px; } }
+@media(max-width:767px),(pointer:coarse) { .legal-links { gap: 0 24px; }.legal-links a,.legal-links button { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; } }

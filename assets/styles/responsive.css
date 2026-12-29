@@ -1,0 +1,26 @@
+/* Audit responsive du 29/12/2026 : zones tactiles, petits corps de texte et écrans étroits. */
+.m-keep { white-space: nowrap; }
+.tool-sketch__use { font-size: 12px; }
+.linkedin-profile__label, .phone-chat__day, .phone-shell header span, .signature .signature__roles { font-size: 11px; }
+
+/* Une cible confortable au doigt : 44 px, sans agrandir le dessin des liens. */
+@media (max-width: 767px), (pointer: coarse) {
+  .m-link, .consent-video .consent-actions a, .signature__back { display: inline-flex; align-items: center; min-height: 44px; }
+  .signature__contact .signature__discord, .signature__contact .signature__email { display: flex; align-items: center; width: fit-content; min-height: 44px; margin-block: 0; }
+  .consent-video > a, .consent-video p a { display: inline-flex; align-items: center; min-height: 44px; }
+  #footer .footer__col { gap: 0; }
+  #footer .m-link-2 { display: flex; align-items: center; min-height: 44px; }
+  #contact .contact__mail { display: inline-flex; align-items: center; min-height: 48px; }
+  .phone-demo__controls button { min-height: 44px; padding-inline: 18px; }
+  .offers-navigation .offers-navigation__all { min-height: 44px; font-size: 12px; }
+  #capabilities .service--certification .service__tags a { min-height: 44px; }
+  .tempo-dock { grid-template-columns: minmax(0, 1fr) 46px; }
+  .tempo-dock.is-compact { grid-template-columns: auto 46px; }
+  .tempo-dock__toggle { width: 44px; height: 44px; }
+}
+
+/* Très petits téléphones : l'adresse email reste entière. */
+@media (max-width: 379px) {
+  #footer .footer__grid { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); column-gap: 14px; }
+  #footer .m-link-2 { min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+}

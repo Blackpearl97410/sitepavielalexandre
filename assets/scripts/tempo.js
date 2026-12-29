@@ -32,6 +32,11 @@ import { followPage } from './hermes-position.mjs?v=hermes-calme';
   let scrollFrame = 0;
   let nextScene;
   let sceneTimer;
+  // Écran étroit ou bas : passé l'accueil, Hermès se replie pour ne pas masquer les titres.
+  // Dès que le visiteur touche au bouton, c'est son choix qui compte.
+  const crowded = matchMedia('(max-width: 1099px), (max-height: 700px)');
+  let chosen = false;
+  const typeset = text => text.replace(/ (?=[?!:;»])/g, '\u00a0');
 
   function appendMessage(message, speaker, link) {
     const bubble = document.createElement('p');
@@ -86,16 +91,18 @@ import { followPage } from './hermes-position.mjs?v=hermes-calme';
 
   function renderStory() {
     const personalized = activePath?.notes[activeScene.id];
-    peek.textContent = personalized ?? activeScene.line;
+    peek.textContent = typeset(personalized ?? activeScene.line);
     title.textContent = activeScene.title;
-    context.textContent = personalized ?? activeScene.detail;
+    context.textContent = typeset(personalized ?? activeScene.detail);
     pathLabel.hidden = !activePath;
     pathLabel.textContent = activePath ? 'Votre piste · ' + activePath.label : '';
   }
 
   function updateScene() {
     scrollFrame = 0;
-    document.body.classList.toggle('tempo-over-hero', scenes[0].section.getBoundingClientRect().bottom > navigation.offsetHeight);
+    const overHero = scenes[0].section.getBoundingClientRect().bottom > navigation.offsetHeight;
+    document.body.classList.toggle('tempo-over-hero', overHero);
+    if (!chosen && !dock.hidden && !dock.contains(document.activeElement)) setCompact(crowded.matches && !overHero);
     const readingLine = window.innerHeight * 0.43;
     let current = scenes[0];
     for (const scene of scenes) {
@@ -143,8 +150,8 @@ import { followPage } from './hermes-position.mjs?v=hermes-calme';
     setPanel(true);
   }));
   close.addEventListener('click', () => setPanel(false));
-  toggle.addEventListener('click', () => {
-    const compact = !launcherWords.hidden;
+  function setCompact(compact) {
+    if (launcherWords.hidden === compact) return;
     const label = compact ? 'Afficher les messages d’Hermès' : 'Réduire les messages d’Hermès';
     launcherWords.hidden = compact;
     dock.classList.toggle('is-compact', compact);
@@ -153,7 +160,8 @@ import { followPage } from './hermes-position.mjs?v=hermes-calme';
     toggle.title = label;
     toggle.firstElementChild.textContent = compact ? '+' : '−';
     positionGuide();
-  });
+  }
+  toggle.addEventListener('click', () => { chosen = true; setCompact(!launcherWords.hidden); });
   dock.addEventListener('pointerleave', scheduleUpdate);
   dock.addEventListener('focusout', scheduleUpdate);
   panel.addEventListener('keydown', event => {

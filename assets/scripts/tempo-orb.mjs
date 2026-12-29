@@ -7,6 +7,7 @@ const context = canvas.getContext('2d');
 if (context) startOrbit();
 
 function startOrbit() {
+  let movement = null;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const options = { orbitN: 14, ghostN: 56, ghostR: .85, ghostA: .49, particles: 3, partR: 1.2, partRDepth: 1 };
   let side = 1;
@@ -41,7 +42,7 @@ function startOrbit() {
   function sync() {
     cancelAnimationFrame(frame);
     pause.hidden = reducedMotion.matches;
-    if (onScreen && !document.hidden && !paused && !reducedMotion.matches) {
+    if (!movement && onScreen && !document.hidden && !paused && !reducedMotion.matches) {
       last = performance.now();
       frame = requestAnimationFrame(tick);
     }
@@ -57,7 +58,8 @@ function startOrbit() {
 
   pause.addEventListener('click', () => {
     paused = !paused;
-    const label = paused ? 'Reprendre l’animation de l’orbe' : 'Mettre en pause l’animation de l’orbe';
+    movement?.pause(paused);
+    const label = paused ? 'Reprendre l’animation' : 'Mettre en pause l’animation';
     pause.setAttribute('aria-label', label);
     pause.title = label;
     pause.firstElementChild.textContent = paused ? '▶' : 'Ⅱ';
@@ -72,4 +74,39 @@ function startOrbit() {
   reducedMotion.addEventListener('change', sync);
   resize();
   sync();
+
+  // Le mouvement mécanique prend le relais une fois la page affichée ; l'orbe 2D reste le secours.
+  const upgrade = async () => {
+    if (location.protocol === 'file:' || !('WebGL2RenderingContext' in window) || navigator.connection?.saveData) return;
+    const figure = canvas.closest('.tempo-orb');
+    try {
+      const { createMovement } = await import('./atelier/mouvement.mjs');
+      movement = await createMovement({
+        figure,
+        onLost() { movement = null; figure.classList.remove('has-movement'); sync(); }
+      });
+      if (!movement) return;
+      movement.pause(paused);
+      figure.classList.add('has-movement');
+      sync();
+      const { gsap, ScrollTrigger } = window;
+      if (!gsap || !ScrollTrigger) return;
+      gsap.registerPlugin(ScrollTrigger);
+      gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
+        const trigger = ScrollTrigger.create({
+          trigger: '#hero', start: 'top top', end: 'bottom top',
+          onUpdate: self => movement?.setScroll(self.progress), onRefresh: self => movement?.setScroll(self.progress)
+        });
+        return () => { trigger.kill(); movement?.setScroll(0); };
+      });
+    } catch (error) {
+      console.warn('Scène 3D indisponible, animation 2D conservée.', error);
+      movement = null;
+      figure.classList.remove('has-movement');
+      figure.querySelector('.tempo-orb__movement')?.remove();
+    }
+  };
+  const later = window.requestIdleCallback ?? (callback => setTimeout(callback, 200));
+  if (document.readyState === 'complete') later(upgrade);
+  else addEventListener('load', () => later(upgrade), { once: true });
 }
