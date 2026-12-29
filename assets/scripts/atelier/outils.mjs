@@ -4,13 +4,17 @@
  * sans décalage entre le dessin et son nom.
  */
 import { THREE, studioLight, reducedMotion, lowPower, damp, clamp01, easeOut } from './studio.mjs';
-import { models } from './outils-modeles.mjs';
+import { models, useLook } from './outils-modeles.mjs';
+import { createLook } from './matieres.mjs';
+import { createOptics } from './optique.mjs';
 
 const light = renderer => studioLight(renderer, {
   room: 0x728a8d,
   panels: [
     { at: [-9, 10, 6], size: [9, 5], power: 8, color: 0xfffaf0 }, { at: [12, 3, 5], size: [2.4, 14], power: 8 },
     { at: [-13, -1, 3], size: [2, 13], power: 5, color: 0xe4fff6 }, { at: [0, -11, 5], size: [16, 3], power: 2.2, color: 0xfff0d8 },
+    // Fond pâle : en vue rasante, le vernis reflète la page claire et non un studio noir.
+    { at: [0, 0, -15], size: [30, 30], power: .85, color: 0xedf4fc },
     { at: [4, 3, 15], size: [1.2, 9], power: 2.4 }, { at: [6, 8, 12], size: [3, 10], power: .05 }
   ]
 });
@@ -21,31 +25,39 @@ export function createBooth(size, { ratio = 1, preserve = false } = {}) {
   const context = canvas.getContext('webgl2', { alpha: true, antialias: true, preserveDrawingBuffer: preserve, powerPreference: 'high-performance' });
   if (!context) return null;
   const renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
-  renderer.setClearColor(0x000000, 0); renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.08;
+  renderer.setClearColor(0x000000, 0); renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.setPixelRatio(ratio); renderer.setSize(size, size, false);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(22, 1, .1, 30);
-  camera.position.set(0, .35, 6.1); camera.lookAt(0, 0, 0);
-  scene.environment = light(renderer); scene.environmentIntensity = .92;
-  const key = new THREE.DirectionalLight(0xfff4e2, 2.5); key.position.set(-2.4, 3.4, 4); key.castShadow = true;
+  camera.near = 3; camera.far = 12; camera.updateProjectionMatrix(); camera.position.set(0, .35, 6.1); camera.lookAt(0, 0, 0);
+  scene.environment = light(renderer); scene.environmentIntensity = .8;
+  const key = new THREE.DirectionalLight(0xfff4e2, 2); key.position.set(-2.4, 3.4, 4); key.castShadow = true;
   key.shadow.mapSize.setScalar(lowPower ? 512 : 1024); key.shadow.normalBias = .02; key.shadow.radius = 3;
   Object.assign(key.shadow.camera, { left: -1.35, right: 1.35, top: 1.35, bottom: -1.35, near: .5, far: 12 });
   scene.add(key);
+  const look = createLook({ steps: lowPower ? 10 : 16, rays: lowPower ? 7 : 12 }); useLook(look);
+  look.setLamp({ direction: [.55, .6, -.6], color: 0xfff1da, power: .85, radius: 1.35, size: 128 });
+  const optics = createOptics(renderer, look, { exposure: 1, contrast: 1.05, maxBlur: 4, reach: 1.5, thickness: .22, occlusion: .85 });
+  optics?.focus(5.95);
   const built = new Map();
   return {
     canvas, renderer,
     has: name => built.has(name),
     async build(name) {
       if (built.has(name) || !models[name]) return;
-      const object = await models[name](); object.visible = false; scene.add(object); built.set(name, object);
+      const object = await models[name](); object.visible = false; look.register(object); scene.add(object); built.set(name, object);
     },
     resize(next, nextRatio) { renderer.setPixelRatio(nextRatio); renderer.setSize(next, next, false); },
     shoot(name, { x = 0, y = 0, z = 0, scale = 1, lift = 0 }) {
       const object = built.get(name); if (!object) return false;
       object.rotation.set(x, y, z); object.scale.setScalar(scale); object.position.y = lift; object.visible = true;
-      renderer.render(scene, camera); object.visible = false; return true;
+      if (optics) { optics.setAperture(5); optics.render(scene, camera, optics.level > 0); } else renderer.render(scene, camera);
+      object.visible = false; return true;
     },
+    /** Allège le rendu d'un cran ; renvoie false quand il n'y a plus rien à retirer. */
+    ease() { if (!optics?.level) return false; optics.level--; return true; },
     dispose() {
+      optics?.dispose(); look.dispose();
       scene.traverse(object => { object.geometry?.dispose(); for (const material of [object.material].flat()) material?.dispose?.(); });
       scene.environment?.dispose(); renderer.dispose(); renderer.forceContextLoss();
     }
@@ -107,7 +119,7 @@ export function createTools(section) {
     moved = false;
     if (busy && elapsed < 200) {
       slow += elapsed; samples++;
-      if (samples === 45) { if (slow / samples > 25 && ratio > 1) { ratio = Math.max(1, ratio * .8); booth.resize(size, ratio); } slow = samples = 0; }
+      if (samples === 45) { if (slow / samples > 22 && !booth.ease() && ratio > 1) { ratio = Math.max(1, ratio * .8); booth.resize(size, ratio); } slow = samples = 0; }
     }
     if (busy || pending) frame = requestAnimationFrame(tick); else last = 0;
   }

@@ -48,6 +48,17 @@
     loader.observe(tools);
   }
 
+  /* Cartes d'offres et téléphone modelés : réservés aux écrans à souris, le mobile garde la version CSS. */
+  const approach = (element, load) => {
+    const loader = new IntersectionObserver(entries => { if (!entries.some(entry => entry.isIntersecting)) return; loader.disconnect(); load().catch(error => console.warn('Relief indisponible, version CSS conservée.', error)); }, { rootMargin: '700px' });
+    loader.observe(element);
+  };
+  const offers = document.getElementById('work'), phone = document.querySelector('.phone-demo');
+  if (canRender && !navigator.connection?.saveData && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    if (offers) approach(offers, async () => (await import('./atelier/cartes.mjs')).createCards({ section: offers }));
+    if (phone) approach(phone, async () => (await import('./atelier/telephone.mjs')).createPhone({ demo: phone }));
+  }
+
   if (!gsap || !ScrollTrigger) return;
   gsap.registerPlugin(ScrollTrigger);
   const media = gsap.matchMedia();

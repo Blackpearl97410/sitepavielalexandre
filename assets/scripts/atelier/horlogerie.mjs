@@ -1,26 +1,34 @@
 /* Pièces d'horlogerie modélisées : rouages, ponts, vis, rubis, balancier, lunette, aiguilles. */
-import { THREE, TAU, creased, plate, planarUV, turnedMap, genevaMap } from './studio.mjs';
+import { THREE, TAU, creased, plate, planarUV, turnedMap, genevaMap, reliefMaps, clamp01, lowPower } from './studio.mjs';
 
 export const MODULE = .075;
 export const gearRadius = teeth => teeth * MODULE / 2;
 
-export function createMaterials() {
-  const turned = turnedMap(), geneva = genevaMap(5);
+/** Guillochage flinqué : vagues gravées qui rayonnent du centre. */
+const guilloche = (u, v) => {
+  const x = u - .5, y = v - .5, r = Math.hypot(x, y) * 2, a = Math.atan2(y, x);
+  const wave = .5 + .5 * Math.sin(a * 108 + Math.sin(r * 21) * .85), ring = .5 + .5 * Math.sin(r * 190);
+  return (wave * .8 + ring * .2) * clamp01((r - .12) * 7) * clamp01((1 - r) * 30);
+};
+
+export function createMaterials(look) {
+  const turned = turnedMap(), geneva = genevaMap(5), engraved = reliefMaps(lowPower ? 512 : 1024, guilloche, lowPower ? 1.3 : 2.6);
   geneva.repeat.set(.42, .42);
-  const metal = options => new THREE.MeshPhysicalMaterial({ metalness: 1, roughness: .28, ...options });
+  const metal = (options, surface) => look.real(new THREE.MeshPhysicalMaterial({ metalness: 1, roughness: .28, ...options }), { finish: 'peel', scale: .5, lift: .0016, rough: .16, stain: .02, wear: .22, ...surface });
   return {
-    gold: metal({ color: 0xd9b26a, roughness: .3, anisotropy: .75, anisotropyMap: turned }),
-    goldPolished: metal({ color: 0xe8c27c, roughness: .13 }),
-    rose: metal({ color: 0xd09a78, roughness: .3, anisotropy: .75, anisotropyMap: turned }),
-    steel: metal({ color: 0xc4d3d2, roughness: .24, anisotropy: .7, anisotropyMap: turned }),
+    gold: metal({ color: 0xd9b26a, roughness: .3, anisotropy: .75, anisotropyMap: turned }, { finish: 'grain', scale: 3, lift: .0005, rough: .2 }),
+    goldPolished: metal({ color: 0xe8c27c, roughness: .12 }),
+    rose: metal({ color: 0xd09a78, roughness: .3, anisotropy: .75, anisotropyMap: turned }, { finish: 'grain', scale: 3, lift: .0005, rough: .2 }),
+    steel: metal({ color: 0xc4d3d2, roughness: .25, anisotropy: .7, anisotropyMap: turned }, { finish: 'grain', scale: 3, lift: .0005, rough: .2 }),
     steelPolished: metal({ color: 0xdfeae8, roughness: .1 }),
-    bridge: metal({ color: 0x647170, roughness: .3, normalMap: geneva, normalScale: new THREE.Vector2(.75, .75) }),
-    main: metal({ color: 0x2b3f43, roughness: .42, anisotropy: .85, anisotropyMap: turned }),
-    ring: metal({ color: 0x20383b, roughness: .3, metalness: .9, clearcoat: .6, clearcoatRoughness: .15 }),
-    blued: metal({ color: 0x0c4260, roughness: .2 }),
+    bridge: metal({ color: 0x6b7877, roughness: .27, normalMap: geneva, normalScale: new THREE.Vector2(.75, .75) }, { finish: 'grain', scale: 3, lift: .0004, rough: .14 }),
+    // Platine : le guillochage est un vrai relief, déplacé dans la géométrie.
+    main: metal({ color: 0x3b484c, roughness: .4, ...engraved, displacementScale: .03, normalScale: new THREE.Vector2(.15, .15) }, { finish: 'grain', scale: 4, lift: .0006, rough: .18 }),
+    ring: metal({ color: 0x26343a, roughness: .46, metalness: .9 }, { finish: 'grain', scale: 5, lift: .0017, rough: .15 }),
+    blued: metal({ color: 0x0c4260, roughness: .17 }, { scale: 2 }),
     slot: new THREE.MeshStandardMaterial({ color: 0x04090a, roughness: .9 }),
-    gem: new THREE.MeshPhysicalMaterial({ color: 0x0fae84, roughness: .04, clearcoat: 1, clearcoatRoughness: .02, emissive: 0x0b7f63, emissiveIntensity: .75, ior: 1.77 }),
-    lume: new THREE.MeshStandardMaterial({ color: 0xdffff2, emissive: 0x86f3c9, emissiveIntensity: 1.5, roughness: .5 })
+    gem: look.real(new THREE.MeshPhysicalMaterial({ color: 0x0f9a75, roughness: .05, clearcoat: 1, clearcoatRoughness: .02, emissive: 0x0b7f63, emissiveIntensity: .1, ior: 1.77 }), { scale: 2.4, lift: .003, rough: .3, stain: .3, scatter: { depth: [.1, .62, .4], force: .75, wrap: .5, body: .5 } }),
+    lume: look.real(new THREE.MeshPhysicalMaterial({ color: 0xdffff2, emissive: 0x86f3c9, emissiveIntensity: 1.15, roughness: .55 }), { finish: 'grain', scale: 5, lift: .003, scatter: { depth: [.3, .6, .5], force: .5, body: .08 } })
   };
 }
 

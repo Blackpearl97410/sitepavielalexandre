@@ -85,7 +85,7 @@
     const loader = new IntersectionObserver(entries => {
       if (!entries.some(entry => entry.isIntersecting)) return;
       loader.disconnect();
-      import('./learning-three.mjs?v=atelier-1').then(module => module.createLearningScene({ demo, toggle, steps, onFallback: lost })).then(scene => {
+      import('./learning-three.mjs?v=atelier-3').then(module => module.createLearningScene({ demo, toggle, steps, onFallback: lost })).then(scene => {
         if (!scene) return;
         three = scene;
         three.select(selected);
