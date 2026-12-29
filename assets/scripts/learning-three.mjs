@@ -1,234 +1,230 @@
-import * as THREE from '../vendor/three/three.module.mjs';
+/*
+ * Vue éclatée : cinq plaques laquées serties d'or, chacune surmontée d'un objet modelé.
+ * Même interface que la version précédente (setOpen, select, dispose), avec en plus
+ * setProgress() pour que l'ouverture suive le défilement.
+ */
+import { THREE, TAU, createStage, dayStudio, trackPointer, reducedMotion, lowPower, damp, smooth, easeOut, clamp01, plate, roundedRect, turnedMap, planarUV } from './atelier/studio.mjs';
+import { turnedRing, part } from './atelier/horlogerie.mjs';
+
+const WIDTH = 4.5, DEPTH = 2.15, STEP = 1.62;
+
+function createMaterials() {
+  const turned = turnedMap();
+  const metal = options => new THREE.MeshPhysicalMaterial({ metalness: 1, roughness: .22, ...options });
+  const lacquer = (color, options) => new THREE.MeshPhysicalMaterial({ color, roughness: .38, clearcoat: 1, clearcoatRoughness: .06, ...options });
+  return {
+    gold: metal({ color: 0xd6a95a, roughness: .17 }),
+    goldSatin: metal({ color: 0xd2a962, roughness: .32, anisotropy: .7, anisotropyMap: turned }),
+    steel: metal({ color: 0xcfdcdb, roughness: .2 }),
+    emerald: lacquer(0x0a6c60),
+    deep: lacquer(0x0b2f30),
+    ivory: lacquer(0xf3efe4, { roughness: .5, clearcoatRoughness: .2 }),
+    wood: new THREE.MeshStandardMaterial({ color: 0xd9ac77, roughness: .75 }),
+    graphite: metal({ color: 0x2a3335, roughness: .38 }),
+    mint: new THREE.MeshPhysicalMaterial({ color: 0xa9f0d2, roughness: .12, clearcoat: 1, emissive: 0x4fd0a3, emissiveIntensity: .35 }),
+    ceramic: lacquer(0xe9f0f0, { roughness: .42, clearcoatRoughness: .16 })
+  };
+}
+
+/** Tige polie entre deux points. */
+function rod(group, from, to, radius, material, segments = 24) {
+  const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to), axis = b.clone().sub(a);
+  const mesh = part(new THREE.CylinderGeometry(radius, radius, axis.length(), segments), material);
+  mesh.position.copy(a).add(b).multiplyScalar(.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis.normalize());
+  group.add(mesh); return mesh;
+}
+const lying = mesh => { mesh.rotation.x = -Math.PI / 2; return mesh; };
+function tube(points, radius, material, closed = false) {
+  return part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)), closed), 80, radius, 14, closed), material);
+}
+/** Capsule arrondie posée à plat, pour les coins et fermoirs. */
+const pad = (w, d, h, r, material, bevel = .04) => lying(part(plate(roundedRect(w, d, r), h, { bevel, segments: 5, angle: .7 }), material));
+
+const OBJECTS = [
+  // Votre besoin : cible tournée dans la masse, flèche plantée au centre.
+  m => {
+    const g = new THREE.Group(), target = new THREE.Group(); g.add(target);
+    const ring = (inner, outer, height, material) => lying(turnedRing([[inner, 0], [inner, height - .03], [inner + .03, height], [outer - .03, height], [outer, height - .03], [outer, 0]], material, { segments: 96 }));
+    target.add(ring(.62, .76, .12, m.gold), ring(.44, .62, .17, m.ivory), ring(.26, .44, .23, m.emerald), ring(.11, .26, .29, m.ivory), ring(0, .11, .35, m.gold));
+    const arrow = new THREE.Group(); g.add(arrow);
+    rod(arrow, [0, 0, 0], [0, 1.18, 0], .028, m.gold);
+    const tip = part(new THREE.ConeGeometry(.07, .2, 24), m.steel); tip.rotation.x = Math.PI; tip.position.y = -.04; arrow.add(tip);
+    const fin = new THREE.Shape([[0, 0], [.17, .1], [.17, .4], [0, .28]].map(p => new THREE.Vector2(...p)));
+    for (let i = 0; i < 3; i++) { const feather = part(plate(fin, .024, { bevel: .006 }), m.emerald); feather.position.y = .84; feather.rotation.y = i * TAU / 3; arrow.add(feather); }
+    arrow.position.set(0, .42, 0); arrow.rotation.set(-.42, 0, -.52);
+    return { g, animate(t, on) { target.rotation.y = t * .25 * on; arrow.position.y = .42 + Math.sin(t * 1.7) * .025 * on; } };
+  },
+  // Les bons outils : mallette gainée, coins et fermoirs métalliques.
+  m => {
+    const g = new THREE.Group(), lid = new THREE.Group();
+    const lower = pad(1.42, .92, .26, .15, m.emerald, .06); lower.position.y = .15; g.add(lower);
+    const belt = pad(1.46, .96, .05, .16, m.gold, .015); belt.position.y = .3; g.add(belt);
+    const upper = pad(1.42, .92, .24, .15, m.emerald, .07); upper.position.y = .12; lid.add(upper);
+    const crest = lying(turnedRing([[0, .03], [.13, .03], [.16, .015], [.17, -.03]], m.goldSatin, { segments: 48 })); crest.position.set(0, .25, .02); lid.add(crest);
+    lid.position.set(0, .32, 0); g.add(lid);
+    for (const x of [-.4, .4]) { const clasp = pad(.17, .13, .22, .03, m.gold, .02); clasp.position.set(x, .3, .46); g.add(clasp); }
+    const grip = tube([[-.27, .3, .5], [-.25, .3, .68], [-.12, .3, .76], [.12, .3, .76], [.25, .3, .68], [.27, .3, .5]], .042, m.gold); g.add(grip);
+    for (const x of [-.6, .6]) for (const z of [-.36, .36]) { const stud = part(new THREE.SphereGeometry(.055, 20, 12), m.gold); stud.position.set(x, .235, z); stud.scale.y = .5; lid.add(stud); }
+    return { g, animate(t, on) { lid.position.y = .32 + .05 * on + Math.sin(t * 1.5) * .012 * on; } };
+  },
+  // La pratique : crayon hexagonal, virole et trait doré qui vient d'être tracé.
+  m => {
+    const g = new THREE.Group(), pencil = new THREE.Group();
+    const barrel = part(new THREE.CylinderGeometry(.115, .115, 1.02, 6), m.emerald); barrel.material = m.emerald.clone(); barrel.material.flatShading = true; barrel.position.y = .82; pencil.add(barrel);
+    const cone = part(new THREE.CylinderGeometry(.108, .034, .25, 6), m.wood); cone.position.y = .185; pencil.add(cone);
+    const lead = part(new THREE.CylinderGeometry(.034, .004, .08, 16), m.graphite); lead.position.y = .02; pencil.add(lead);
+    const ferrule = turnedRing([[.118, -.1], [.128, -.08], [.118, -.05], [.128, -.02], [.118, .01], [.128, .04], [.118, .08]], m.gold, { segments: 40 }); ferrule.rotation.x = -Math.PI / 2; ferrule.position.y = 1.41; pencil.add(ferrule);
+    const eraser = part(new THREE.CapsuleGeometry(.105, .06, 8, 24), m.ivory); eraser.position.y = 1.5; pencil.add(eraser);
+    pencil.position.set(.33, .06, .3); pencil.rotation.set(-.5, 0, .72); g.add(pencil);
+    const line = tube([[-.68, .05, .42], [-.48, .05, .12], [-.3, .05, .42], [-.12, .05, .12], [.06, .05, .42], [.33, .05, .3]], .024, m.gold); g.add(line);
+    return { g, animate(t, on) { pencil.position.x = .33 + Math.sin(t * 2.1) * .03 * on; pencil.rotation.z = .72 + Math.sin(t * 2.1) * .035 * on; } };
+  },
+  // Le tutorat : deux bulles qui se répondent.
+  m => {
+    const g = new THREE.Group();
+    const bubble = (w, d, side, material) => {
+      const x = w / 2, y = d / 2, r = .2, shape = roundedRect(w, d, r), tail = new THREE.Shape();
+      const body = part(plate(shape, .24, { bevel: .09, segments: 7, angle: .8 }), material);
+      tail.moveTo(side * (x - .5), -y + .12); tail.lineTo(side * (x - .14), -y - .2); tail.lineTo(side * (x - .16), -y + .16); tail.closePath();
+      const point = part(plate(tail, .17, { bevel: .035, segments: 4 }), material);
+      const group = new THREE.Group(); group.add(body, point); group.rotation.x = -Math.PI / 2;
+      const holder = new THREE.Group(); holder.add(group); return holder;
+    };
+    const first = bubble(1.12, .72, -1, m.emerald); first.position.set(-.14, .17, .16); g.add(first);
+    const dots = [-.25, 0, .25].map(x => { const dot = part(new THREE.SphereGeometry(.068, 28, 18), m.gold); dot.position.set(x, .14, 0); first.add(dot); return dot; });
+    const second = bubble(.82, .5, 1, m.ivory); second.position.set(.38, .5, -.32); g.add(second);
+    for (const [z, w] of [[-.08, .44], [.07, .3]]) { const bar = rod(second, [-w / 2, .13, z], [w / 2, .13, z], .024, m.gold); bar.castShadow = false; }
+    return { g, animate(t, on) { dots.forEach((dot, i) => { dot.position.y = .14 + Math.max(0, Math.sin(t * 3.2 - i * .7)) * .09 * on; }); second.position.y = .5 + Math.sin(t * 1.4) * .03 * on; } };
+  },
+  // Votre autonomie : écu bombé, cerclage d'or et coche en relief.
+  m => {
+    const g = new THREE.Group();
+    const outline = k => {
+      const s = new THREE.Shape(); s.moveTo(0, .72 * k); s.bezierCurveTo(.2 * k, .6 * k, .42 * k, .54 * k, .62 * k, .53 * k);
+      s.bezierCurveTo(.66 * k, .02 * k, .46 * k, -.5 * k, 0, -.76 * k); s.bezierCurveTo(-.46 * k, -.5 * k, -.66 * k, .02 * k, -.62 * k, .53 * k); s.bezierCurveTo(-.42 * k, .54 * k, -.2 * k, .6 * k, 0, .72 * k); return s;
+    };
+    const shield = new THREE.Group(); g.add(shield);
+    const layer = (k, height, y, material, bevel) => { const mesh = lying(part(plate(outline(k), height, { bevel, segments: 6, curves: 36, angle: .75 }), material)); mesh.position.y = y; shield.add(mesh); };
+    layer(1, .2, .12, m.gold, .06); layer(.87, .2, .19, m.emerald, .09);
+    const check = new THREE.Shape([[-.31, .03], [-.22, .13], [-.07, -.03], [.24, .3], [.33, .2], [-.07, -.23]].map(p => new THREE.Vector2(...p)));
+    const tick = lying(part(plate(check, .1, { bevel: .03, segments: 4 }), m.ivory)); tick.position.y = .325; shield.add(tick);
+    return { g, animate(t, on) { shield.rotation.z = Math.sin(t * 1.3) * .05 * on; shield.position.y = .04 * on; } };
+  }
+];
+
+function faceTextures(index, title, anisotropy) {
+  const W = 1536, H = Math.round(W * (DEPTH - .16) / (WIDTH - .16));
+  const make = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return [c, c.getContext('2d')]; };
+  const [colorCanvas, color] = make(), [finishCanvas, finish] = make();
+  const sheen = color.createLinearGradient(0, 0, W, H); sheen.addColorStop(0, '#17695f'); sheen.addColorStop(1, '#0d453f');
+  color.fillStyle = sheen; color.fillRect(0, 0, W, H);
+  finish.fillStyle = 'rgb(0,110,0)'; finish.fillRect(0, 0, W, H); // vert : rugosité ; bleu : métal
+  for (const [ctx, style] of [[color, '#f0cd8a'], [finish, 'rgb(0,60,255)']]) {
+    ctx.strokeStyle = ctx.fillStyle = style; ctx.lineWidth = 5; ctx.beginPath(); ctx.roundRect(34, 34, W - 68, H - 68, 46); ctx.stroke();
+    ctx.font = '600 44px Onest, sans-serif'; ctx.fillText(String(index + 1).padStart(2, '0'), 78, 112);
+    ctx.fillRect(728, H / 2 + (title.length === 1 ? 74 : 122), 74, 6);
+  }
+  color.fillStyle = '#fbf8ef'; color.font = '700 128px Gabarito, sans-serif'; color.textBaseline = 'middle';
+  title.forEach((line, i) => color.fillText(line, 724, H / 2 + (i - (title.length - 1) / 2) * 126 - (title.length === 1 ? 0 : 14), 740));
+  const map = new THREE.CanvasTexture(colorCanvas); map.colorSpace = THREE.SRGBColorSpace;
+  const finishMap = new THREE.CanvasTexture(finishCanvas);
+  map.anisotropy = finishMap.anisotropy = anisotropy;
+  return { map, finishMap };
+}
 
 export async function createLearningScene({ demo, toggle, steps, onFallback }) {
-  const canvas = document.createElement('canvas');
-  const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
-  if (!context) return null;
-  await document.fonts.ready;
-  canvas.className = 'learning-webgl';
-  canvas.setAttribute('aria-hidden', 'true');
-  const renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-  renderer.setClearColor(0x000000, 0);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
-  const scene = new THREE.Scene();
-  const camera = new THREE.OrthographicCamera(-4, 4, 4, -4, .1, 60);
-  const assembly = new THREE.Group();
-  scene.add(assembly);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xa8c9c4, 2.5));
-  const key = new THREE.DirectionalLight(0xfffaf0, 3.2);
-  key.position.set(-5, 10, 7);
-  key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
-  Object.assign(key.shadow.camera, { left: -7, right: 7, top: 8, bottom: -7, near: .5, far: 30 });
-  key.shadow.bias = -.0005;
-  key.shadow.normalBias = .025;
-  key.shadow.radius = 3;
-  scene.add(key);
-  const fill = new THREE.DirectionalLight(0xc5e6f0, 1.5);
-  fill.position.set(6, 5, -6);
-  scene.add(fill);
-  const teal = new THREE.MeshStandardMaterial({ color: 0x0b7f74, roughness: .3, metalness: .2 });
-  const gold = new THREE.MeshStandardMaterial({ color: 0xc9a35c, roughness: .35, metalness: .45 });
-  const ivory = new THREE.MeshStandardMaterial({ color: 0xf5fcf8, roughness: .6 });
-  const ink = new THREE.MeshStandardMaterial({ color: 0x243d40, roughness: .5 });
+  await Promise.all([document.fonts.load('700 128px Gabarito'), document.fonts.load('600 44px Onest'), document.fonts.ready]);
+  const canvas = document.createElement('canvas'); canvas.className = 'learning-webgl'; canvas.setAttribute('aria-hidden', 'true');
+  toggle.prepend(canvas); demo.classList.add('has-webgl');
+  const map = demo.querySelector('.learning-map');
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(21, 1, 1, 140);
+  let targetOpen = 0, selected = 0, open = 0, arrival = reducedMotion.matches ? 1 : 0, clock = 0, disposed = false, size = [1, 1], shift = 0;
+  const view = { yaw: 0, pitch: 0 };
+  const restore = () => { if (disposed) return; disposed = true; demo.classList.remove('has-webgl'); canvas.remove(); onFallback?.(); };
+  const stage = createStage({ canvas, host: demo, camera, scene, exposure: 1.02, draw, onLost: restore });
+  if (!stage) { restore(); return null; }
+  scene.environment = dayStudio(stage.renderer); scene.environmentIntensity = .82;
 
-  function rounded(w, h, r) {
-    const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
-    s.moveTo(x + r, y); s.lineTo(x + w - r, y);
-    s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r);
-    s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h);
-    s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r);
-    s.quadraticCurveTo(x, y, x + r, y);
-    return s;
-  }
-  function slab(shape, depth, material) {
-    const geometry = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: .035, bevelThickness: .035, curveSegments: 10 });
-    geometry.center();
-    const m = new THREE.Mesh(geometry, material);
-    m.rotation.x = -Math.PI / 2;
-    m.castShadow = true; m.receiveShadow = true;
-    return m;
-  }
-  function mesh(group, geometry, material, x = 0, y = 0, z = 0) {
-    const m = new THREE.Mesh(geometry, material);
-    m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
-    group.add(m); return m;
-  }
-  function rod(group, from, to, radius, material) {
-    const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to), d = b.clone().sub(a);
-    const m = mesh(group, new THREE.CylinderGeometry(radius, radius, d.length(), 12), material);
-    m.position.copy(a.add(b).multiplyScalar(.5));
-    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
-  }
-  function icon(index) {
-    const g = new THREE.Group();
-    if (index === 0) {
-      for (const radius of [.52, .33, .14]) {
-        const ring = mesh(g, new THREE.TorusGeometry(radius, .045, 8, 40), teal, 0, .09);
-        ring.rotation.x = -Math.PI / 2;
-      }
-      rod(g, [0, .14, 0], [.61, .27, -.61], .035, gold);
-      const arrow = mesh(g, new THREE.ConeGeometry(.11, .27, 12), gold, .61, .27, -.61);
-      arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, .2, -1).normalize());
-    } else if (index === 1) {
-      const caseBody = slab(rounded(1.15, .75, .12), .22, teal);
-      caseBody.position.y = .16; g.add(caseBody);
-      const handle = mesh(g, new THREE.TorusGeometry(.23, .045, 8, 24, Math.PI), gold, 0, .2, -.4);
-      handle.rotation.z = 0;
-      rod(g, [-.55, .3, 0], [.55, .3, 0], .025, ivory);
-      mesh(g, new THREE.BoxGeometry(.16, .08, .18), gold, 0, .33, .03);
-    } else if (index === 2) {
-      const pencil = mesh(g, new THREE.CylinderGeometry(.105, .105, 1.2, 6), teal);
-      pencil.position.set(0, .16, 0);
-      const direction = new THREE.Vector3(1, 0, -1).normalize();
-      pencil.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction);
-      const tip = mesh(g, new THREE.ConeGeometry(.105, .28, 6), gold, .51, .16, -.51);
-      tip.quaternion.copy(pencil.quaternion);
-      mesh(g, new THREE.SphereGeometry(.055, 12, 8), ink, .61, .16, -.61);
-      rod(g, [-.62, .055, .67], [.32, .055, .67], .025, gold);
-    } else if (index === 3) {
-      const shape = rounded(1.24, .85, .14);
-      const bubble = slab(shape, .16, teal); bubble.position.y = .15; g.add(bubble);
-      const tail = slab(new THREE.Shape([new THREE.Vector2(-.4, -.24), new THREE.Vector2(-.4, -.62), new THREE.Vector2(-.04, -.24)]), .13, teal);
-      tail.position.y = .12; g.add(tail);
-      for (const x of [-.3, 0, .3]) mesh(g, new THREE.SphereGeometry(.065, 12, 8), ivory, x, .28, 0);
-    } else {
-      const shield = new THREE.Shape();
-      shield.moveTo(0, .62); shield.lineTo(.54, .39); shield.lineTo(.43, -.3);
-      shield.quadraticCurveTo(.22, -.61, 0, -.72); shield.quadraticCurveTo(-.22, -.61, -.43, -.3);
-      shield.lineTo(-.54, .39); shield.closePath();
-      const body = slab(shield, .19, teal); body.position.y = .16; g.add(body);
-      rod(g, [-.26, .3, .02], [-.06, .3, .22], .045, ivory);
-      rod(g, [-.06, .3, .22], [.3, .3, -.25], .045, ivory);
-    }
-    g.position.y = .15;
-    return g;
-  }
-  function labelTexture(index) {
-    const c = document.createElement('canvas'); c.width = 1024; c.height = 448;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = '#f8fcfb'; ctx.fillRect(0, 0, 1024, 448);
-    ctx.strokeStyle = '#d2e5df'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.roundRect(20, 20, 984, 408, 32); ctx.stroke();
-    ctx.fillStyle = '#415c56'; ctx.font = '600 34px Onest, sans-serif';
-    ctx.fillText(String(index + 1).padStart(2, '0'), 54, 70);
-    ctx.fillStyle = '#111f1c'; ctx.font = '600 92px Gabarito, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const words = steps[index].dataset.title.split(' ');
-    const split = words.length === 3 ? 2 : 1;
-    ctx.fillText(words.slice(0, split).join(' '), 688, 169, 530);
-    ctx.fillText(words.slice(split).join(' '), 688, 284, 530);
-    const texture = new THREE.CanvasTexture(c); texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-    return texture;
-  }
+  const materials = createMaterials(), assembly = new THREE.Group(); scene.add(assembly);
+  const key = new THREE.DirectionalLight(0xfff4e0, 2.6); key.position.set(-3.6, 15, 6); key.castShadow = true;
+  key.shadow.mapSize.setScalar(lowPower ? 1024 : 2048);
+  Object.assign(key.shadow.camera, { left: -6, right: 6, top: 9, bottom: -6, near: 1, far: 32 });
+  key.shadow.bias = -.0004; key.shadow.normalBias = .025; key.shadow.radius = 5; scene.add(key);
+  const accent = new THREE.PointLight(0xa5ffdc, 0, 7, 1.8); assembly.add(accent);
+
+  const anisotropy = Math.min(8, stage.renderer.capabilities.getMaxAnisotropy());
+  const body = plate(roundedRect(WIDTH, DEPTH, .3), .2, { bevel: .05, segments: 5, curves: 20 });
+  const frame = plate(roundedRect(WIDTH + .07, DEPTH + .07, .33), .07, { bevel: .025, segments: 4, curves: 20 });
+  const face = new THREE.ShapeGeometry(roundedRect(WIDTH - .16, DEPTH - .16, .23), 24);
+  const facePosition = face.attributes.position, faceUV = face.attributes.uv;
+  for (let i = 0; i < faceUV.count; i++) faceUV.setXY(i, facePosition.getX(i) / (WIDTH - .16) + .5, facePosition.getY(i) / (DEPTH - .16) + .5);
+  const dim = new THREE.Color(0x6f8f8b), bright = new THREE.Color(0xffffff);
   const cards = steps.map((step, index) => {
     const group = new THREE.Group(); assembly.add(group);
-    const material = new THREE.MeshStandardMaterial({ color: 0xdcece6, roughness: .4, metalness: .12 });
-    group.add(slab(rounded(3.85, 1.68, .18), .17, material));
-    const faceGeometry = new THREE.ShapeGeometry(rounded(3.78, 1.61, .16), 12);
-    const uv = faceGeometry.attributes.uv, pos = faceGeometry.attributes.position;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / 3.78 + .5, pos.getY(i) / 1.61 + .5);
-    const faceMaterial = new THREE.MeshStandardMaterial({ map: labelTexture(index), roughness: .8 });
-    const face = new THREE.Mesh(faceGeometry, faceMaterial); face.rotation.x = -Math.PI / 2;
-    face.position.y = .122; face.receiveShadow = true; group.add(face);
-    const symbol = icon(index); symbol.position.x = -1.16; group.add(symbol);
-    return { group, symbol, material, faceMaterial, emphasis: index === 0 ? 1 : 0 };
+    group.add(lying(part(body, materials.deep)), lying(part(frame, materials.gold)));
+    const words = step.dataset.title.split(' '), split = words.length === 3 ? 2 : 1;
+    const { map: texture, finishMap } = faceTextures(index, [words.slice(0, split).join(' '), words.slice(split).join(' ')].filter(Boolean), anisotropy);
+    const material = new THREE.MeshPhysicalMaterial({ map: texture, metalnessMap: finishMap, roughnessMap: finishMap, metalness: 1, roughness: 1, clearcoat: .5, clearcoatRoughness: .12, envMap: scene.environment, envMapIntensity: .26, emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: 0 });
+    const label = lying(part(face, material, { cast: false })); label.position.y = .102; group.add(label);
+    const object = OBJECTS[index](materials); object.g.position.set(-1.22, .1, 0); group.add(object.g);
+    return { group, object, material, on: index === 0 ? 1 : 0 };
   });
-  const plinth = slab(rounded(4.4, 3.3, .5), .08, new THREE.MeshStandardMaterial({ color: 0xe0ecee, roughness: .85 }));
-  plinth.position.y = -.1; assembly.add(plinth);
-  const grid = new THREE.GridHelper(8, 24, 0xbdd4d7, 0xcbdfe1);
-  grid.position.y = -.18; grid.material.transparent = true; grid.material.opacity = .22; scene.add(grid);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(25, 25), new THREE.ShadowMaterial({ opacity: .1 }));
-  ground.rotation.x = -Math.PI / 2; ground.position.y = -.2; ground.receiveShadow = true; scene.add(ground);
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let open = demo.classList.contains('is-open'), selected = 0, progress = open ? 1 : 0;
-  let yaw = 0, targetYaw = 0, pitch = 0, targetPitch = 0, frame = 0, last = 0;
-  let visible = true, disposed = false, width = 1, height = 1;
-  const selectedColor = new THREE.Color('#c1eadb'), plainColor = new THREE.Color('#ffffff');
-  const selectedBody = new THREE.Color('#7ab6a5'), plainBody = new THREE.Color('#dcece6');
-  function pose() {
-    cards.forEach(({ group, symbol, material, faceMaterial, emphasis }, i) => {
-      group.position.set(0, .25 + (4 - i) * (.27 + progress * 1.28), (i - 2) * .7 * progress);
-      group.position.x += .15 * progress * emphasis;
-      group.position.y += .08 * progress * emphasis;
-      group.position.z += .35 * progress * emphasis;
-      group.rotation.y = (i - 2) * .012 * progress;
-      symbol.scale.setScalar(i === 0 ? 1 : .04 + progress * .96);
-      material.color.copy(plainBody).lerp(selectedBody, emphasis);
-      faceMaterial.color.copy(plainColor).lerp(selectedColor, emphasis);
-    });
-    assembly.rotation.set(pitch, -.10 + yaw, 0);
-    // Keep the whole assembly inside narrow phone canvases, including its bevels.
-    const viewHeight = Math.max(4.6 + progress * 5.1, (4.8 + progress * .6) * height / width);
-    camera.left = -viewHeight * width / height / 2; camera.right = -camera.left;
-    camera.top = viewHeight / 2; camera.bottom = -camera.top;
-    const target = new THREE.Vector3(0, .8 + progress * 2.3, 0);
-    camera.position.copy(target).add(new THREE.Vector3(1.8, 9, 12)); camera.lookAt(target);
-    camera.updateProjectionMatrix();
-  }
-  function draw(now) {
-    frame = 0;
-    if (disposed || !visible || document.hidden) return;
-    const dt = Math.min((now - (last || now)) / 1000, .05); last = now;
-    const target = open ? 1 : 0;
-    cards.forEach((card, i) => {
-      const emphasis = i === selected ? 1 : 0;
-      card.emphasis = reduced.matches ? emphasis : THREE.MathUtils.damp(card.emphasis, emphasis, 8, dt);
-      if (Math.abs(card.emphasis - emphasis) < .001) card.emphasis = emphasis;
-    });
-    if (reduced.matches) { progress = target; yaw = 0; pitch = 0; }
+
+  // Présentoir tourné : tranche cannelée comme la lunette de l'accueil.
+  const stand = new THREE.Group(); scene.add(stand);
+  const rim = lying(turnedRing([[2.56, .16], [2.67, .13], [2.74, .03], [2.74, -.1], [2.67, -.17]], materials.gold, { flutes: 150, depth: .05 }));
+  const top = lying(turnedRing([[0, .15], [2.52, .15], [2.58, .13]], materials.ceramic, { segments: 200 }));
+  const groove = lying(turnedRing([[2.36, .15], [2.38, .165], [2.41, .165], [2.43, .15]], materials.gold, { segments: 200 }));
+  const foot = lying(turnedRing([[2.45, -.3], [2.5, -.24], [2.66, -.16]], materials.steel, { segments: 200, raw: true }));
+  stand.add(rim, top, groove, foot); stand.position.y = -.42;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ color: 0x0d3037, opacity: .24 }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -.73; ground.receiveShadow = true; scene.add(ground);
+
+  const pointer = trackPointer(demo.closest('section') ?? demo, () => stage.request());
+  const measure = () => { shift = getComputedStyle(map).position === 'absolute' ? map.offsetWidth + 18 : 0; };
+  stage.onResize((width, height) => { size = [width, height]; measure(); });
+
+  function draw(dt) {
+    const still = reducedMotion.matches;
+    if (still) { open = targetOpen; arrival = 1; view.yaw = view.pitch = 0; }
     else {
-      progress = THREE.MathUtils.damp(progress, target, 7, dt);
-      yaw = THREE.MathUtils.damp(yaw, targetYaw, 9, dt);
-      pitch = THREE.MathUtils.damp(pitch, targetPitch, 9, dt);
+      clock += dt; arrival = Math.min(1, arrival + dt / 1.7); open = damp(open, targetOpen, 5.5, dt);
+      view.yaw = damp(view.yaw, pointer.x * .2, 3.5, dt); view.pitch = damp(view.pitch, pointer.y * .07, 3.5, dt);
     }
-    if (Math.abs(progress - target) < .001) progress = target;
-    pose(); renderer.render(scene, camera);
-    if (!reduced.matches && (Math.abs(progress - target) > .001 || Math.abs(yaw - targetYaw) > .001 || Math.abs(pitch - targetPitch) > .001 || cards.some((card, i) => card.emphasis !== (i === selected ? 1 : 0)))) frame = requestAnimationFrame(draw);
+    if (Math.abs(open - targetOpen) < .0005) open = targetOpen;
+    const landing = 1 - easeOut(arrival);
+    cards.forEach((card, i) => {
+      const goal = i === selected ? 1 : 0; card.on = still ? goal : damp(card.on, goal, 6, dt);
+      // Les plaques se séparent de haut en bas, avec un léger retard entre chacune.
+      const lift = smooth(clamp01(open * 1.35 - i * .0875)), on = smooth(card.on), rank = 4 - i;
+      const float = still ? 0 : Math.sin(clock * .9 + i * 1.1) * .035 * lift;
+      card.group.position.set((i - 2) * -.16 * lift + .22 * on * lift, rank * (.27 + lift * (STEP - .27)) + float + .1 * on * lift + landing * (rank + 1) * 1.1, .42 * on * lift);
+      card.group.rotation.set(-.05 * on * lift, (i - 2) * .05 * lift + landing * (i % 2 ? .7 : -.7), Math.sin(clock * .7 + i) * .012 * lift);
+      const visible = i === 0 ? 1 : smooth(open * 2.4 - .35);
+      card.object.g.scale.setScalar(Math.max(.001, visible)); card.object.g.visible = visible > .01;
+      card.object.animate(clock, on * (still ? 0 : 1));
+      card.material.color.copy(dim).lerp(bright, on); card.material.emissiveIntensity = .16 + .2 * on;
+    });
+    const active = cards[selected].group.position;
+    accent.position.lerp(new THREE.Vector3(active.x - .4, active.y + 1.05, active.z + 1.3), still ? 1 : 1 - Math.exp(-6 * dt)); accent.intensity = 6 * open;
+    assembly.rotation.y = -.42 + view.yaw + (still ? 0 : Math.sin(clock * .35) * .05) + open * .1;
+    stand.rotation.y = clock * .12; ground.material.opacity = .26 - .15 * open;
+    scene.environmentRotation.y = view.yaw * 1.8 + (still ? 0 : Math.sin(clock * .3) * .18) + open * .5;
+
+    const [width, height] = size, aspect = width / height, offset = shift * smooth(open), spread = smooth(clamp01(open * 1.35));
+    const usable = Math.max(.3, (width - offset) / height);
+    const tall = Math.max(6.1 + 3.9 * spread, (6.5 - .4 * spread) / usable), distance = tall / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const elevation = .6 - spread * .2 + view.pitch, heading = .1, target = .45 + spread * 2.85;
+    camera.position.set(Math.sin(heading) * Math.cos(elevation) * distance, target + Math.sin(elevation) * distance, Math.cos(heading) * Math.cos(elevation) * distance);
+    camera.lookAt(0, target, 0); camera.aspect = aspect; camera.setViewOffset(width, height, offset / 2, 0, width, height);
+    return !still;
   }
-  function request() {
-    if (!frame && !disposed && visible && !document.hidden) { last = 0; frame = requestAnimationFrame(draw); }
-  }
-  function resize() {
-    const bounds = canvas.getBoundingClientRect(); width = Math.max(bounds.width, 1); height = Math.max(bounds.height, 1);
-    renderer.setSize(width, height, false); request();
-  }
-  function restoreFallback() {
-    if (disposed) return;
-    disposed = true; cancelAnimationFrame(frame); resizeObserver.disconnect(); visibilityObserver.disconnect();
-    demo.classList.remove('has-webgl'); canvas.remove();
-    scene.traverse(obj => { obj.geometry?.dispose(); if (obj.material) { obj.material.map?.dispose(); obj.material.dispose(); } });
-    renderer.dispose();
-    onFallback?.();
-  }
-  canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); restoreFallback(); });
-  toggle.prepend(canvas); demo.classList.add('has-webgl');
-  const resizeObserver = new ResizeObserver(resize); resizeObserver.observe(canvas);
-  const visibilityObserver = new IntersectionObserver(entries => {
-    visible = entries[0].isIntersecting;
-    if (visible) request(); else { cancelAnimationFrame(frame); frame = 0; }
-  }); visibilityObserver.observe(demo);
-  toggle.addEventListener('pointermove', event => {
-    if (reduced.matches || event.pointerType !== 'mouse') return;
-    const bounds = toggle.getBoundingClientRect();
-    targetYaw = ((event.clientX - bounds.left) / bounds.width - .5) * .16;
-    targetPitch = ((event.clientY - bounds.top) / bounds.height - .5) * .04;
-    request();
-  });
-  toggle.addEventListener('pointerleave', () => { targetYaw = 0; targetPitch = 0; request(); });
-  reduced.addEventListener('change', request);
-  document.addEventListener('visibilitychange', request);
-  resize();
-  // Hide the CSS model only after a successful WebGL frame.
-  pose(); renderer.render(scene, camera);
+  await stage.start();
   return {
-    setOpen(value) { open = value; request(); },
-    select(index) { selected = index; request(); },
-    dispose: restoreFallback
+    setOpen(value) { targetOpen = value ? 1 : 0; measure(); stage.request(); },
+    setProgress(value) { targetOpen = clamp01(value); stage.request(); },
+    select(index) { selected = index; stage.request(); },
+    dispose() { stage.dispose(); restore(); }
   };
 }

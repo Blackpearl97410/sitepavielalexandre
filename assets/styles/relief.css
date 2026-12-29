@@ -1,0 +1,79 @@
+/* Relief : scènes WebGL, cartes en vraie perspective et entrées en profondeur. */
+.tempo-orb__movement { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.tempo-orb.has-movement { background: radial-gradient(ellipse at 74% 40%, #1c4a47, #0d2529 42%, #071318 76%); }
+.tempo-orb.has-movement .tempo-orb__movement { animation: atelier-lights 1.6s ease-out both; }
+.tempo-orb.has-movement .tempo-orb__dial, .tempo-orb.has-movement .tempo-orb__canvas { visibility: hidden; }
+/* Le portrait HTML reste dans la page pour les lecteurs d'écran ; la scène dessine le même. */
+.tempo-orb.has-movement .tempo-orb__portrait { opacity: 0; }
+@keyframes atelier-lights { from { opacity: 0; } }
+.tempo-orb.has-movement::after { background: linear-gradient(90deg, #071318f5 0%, #071318d6 24%, #0713186b 37%, transparent 48%), linear-gradient(0deg, #071318f2, #07131870 10%, transparent 26%); }
+@media (max-width: 899px) {
+  .tempo-orb.has-movement::after { background: linear-gradient(180deg, #071318f2 8%, #071318cc 36%, #07131855 54%, transparent 70%, #071318d9 100%); }
+}
+
+/* Commande de la vue éclatée : lisible même devant le présentoir. */
+.learning-demo.has-webgl .learning-hint { left: 50%; right: auto; width: max-content; padding: 4px 6px 4px 18px; translate: -50% 0; border: 1px solid #ffffffb3; border-radius: 99px; background: #f4f9fde6; box-shadow: 0 10px 26px -12px #0d30376b, inset 0 1px 0 #fff; }
+.is-scrolly .learning-demo.is-open .learning-hint { left: calc(50% - 170px); right: auto; }
+
+/* Offres : une pile de cartes épaisses dans un même espace 3D. */
+#work.offers-catalog.offers-deck .work__window { perspective: 1300px; perspective-origin: 50% 42%; }
+#work.offers-catalog.offers-deck .work__track { transform-style: preserve-3d; transform: rotateX(calc(4deg + var(--tilt-x, 0deg))) rotateY(calc(-7deg + var(--tilt-y, 0deg))); }
+#work.offers-catalog.offers-deck .case {
+  transform: translate(-50%, -50%) translate3d(var(--offer-x, 0%), var(--offer-y, 0%), var(--offer-z, 0px)) rotateY(var(--offer-turn, 0deg)) rotate(var(--offer-angle, 0deg));
+  transition: transform 760ms cubic-bezier(.2, .75, .1, 1), opacity 420ms;
+  box-shadow: inset 0 0 0 1px #ffffffb8, 1px 1px 0 #c5d4de, 2px 2px 0 #b6c7d2, 3px 3px 0 #a7bac6, 4px 4px 0 #93a8b5, 5px 5px 1px #7f95a2, 12px 18px 22px -8px #0f2a3852, 34px 58px 70px -24px #0f2a3873;
+  backface-visibility: hidden;
+}
+#work.offers-catalog.offers-deck .case.is-dealing { transition: transform 380ms cubic-bezier(.45, .05, .55, .95), opacity 380ms; }
+/* Vernis : ombre des cartes du dessous et reflet qui suit le pointeur. */
+#work.offers-catalog.offers-deck .case::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; background: linear-gradient(115deg, transparent 32%, #ffffff66 46%, #ffffff1a 54%, transparent 66%) no-repeat calc(120% - var(--light-x, 0%)) 0 / 240% 100%; box-shadow: inset 0 0 0 100vmax rgb(16 42 56 / var(--offer-shade, 0)); opacity: .75; transition: box-shadow .6s; }
+#work.offers-catalog.offers-deck .offers-navigation { background: none; }
+/* Ombre au sol, sous la pile. */
+#work.offers-catalog.offers-deck .work__window::after { content: ''; position: absolute; z-index: -1; left: -6%; right: -14%; bottom: -13%; height: 17%; border-radius: 50%; background: radial-gradient(closest-side, #0f2a3859, #0f2a3826 55%, transparent); filter: blur(10px); transform: translateX(calc(var(--tilt-y, 0deg) / 1deg * -1.6px)); pointer-events: none; }
+
+/* Téléphone : châssis avec une tranche, tourné vers le texte. */
+.phone-demo { perspective: 1500px; }
+.phone-shell {
+  transform: translateY(var(--phone-rise, 0px)) rotateX(calc(var(--phone-lean, 4deg) + var(--tilt-x, 0deg))) rotateY(calc(var(--phone-turn, -15deg) + var(--tilt-y, 0deg))) rotateZ(1.2deg);
+  box-shadow: inset 0 0 0 1.5px #aebbb4, inset 0 2px 3px #ffffffa6, 1px 0 0 #8d9993, 2px 1px 0 #7c8882, 4px 1px 0 #69746e, 6px 2px 0 #56615b, 8px 2px 0 #444e49, 10px 3px 0 #343d38, 11px 3px 1px #242c28, 30px 34px 44px -8px #10302766, 70px 90px 110px -30px #10302780;
+}
+.phone-shell__screen { position: relative; }
+.phone-shell__screen::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: linear-gradient(112deg, #ffffff38 0%, #ffffff12 24%, transparent 24.4%); }
+.phone-demo__controls { margin-top: 24px; }
+
+/* Blocs éditoriaux : ombres en deux temps, contact puis diffusion. */
+.linkedin-profile { box-shadow: 0 1px 0 #fff inset, 0 2px 3px #11182014, 0 14px 22px -10px #0f2a3829, 0 50px 80px -34px #0f2a3859; }
+.certification-demo { background: linear-gradient(150deg, #1b2831, #0f161d 55%); box-shadow: 0 1px 0 #ffffff2e inset, 0 -1px 0 #0009 inset, 0 24px 34px -18px #0f2a3866, 0 70px 100px -44px #0f2a3899; }
+.workshop-video video { box-shadow: 0 2px 4px #1118201f, 0 22px 34px -14px #0f2a3852, 0 54px 80px -36px #0f2a3873; }
+#capabilities .service__media { box-shadow: 0 1px 0 #ffffffb3 inset, 0 18px 28px -14px #0f2a384d, 0 40px 60px -34px #0f2a3866; }
+
+/* Signature : les lettres modelées remplacent le tracé HTML, qui reste lisible par les lecteurs d'écran. */
+.signature__letters { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+.signature.has-letters #signature-name > span { color: transparent; }
+.signature.has-letters .signature__ink { display: none; }
+.signature.has-letters .signature__letters { animation: atelier-lights .8s ease-out both; }
+#footer .signature.has-letters .footer__aperture > .footer__img { filter: drop-shadow(26px 22px 26px #0c2b3366); }
+
+/* Arrivée du texte d'accueil, ligne par ligne. */
+@media (prefers-reduced-motion: no-preference) {
+  .tempo-hero__copy > * { animation: atelier-rise 1.25s cubic-bezier(.16, .84, .24, 1) both; }
+  .tempo-hero__copy > :nth-child(2) { animation-delay: .08s; }
+  .tempo-hero__copy > :nth-child(3) { animation-delay: .22s; }
+  .tempo-hero__copy > :nth-child(4) { animation-delay: .34s; }
+  @keyframes atelier-rise { from { opacity: 0; transform: perspective(900px) translate3d(0, 46px, -90px) rotateX(-18deg); } }
+}
+@media (max-width: 899px) {
+  #footer .signature.has-letters .footer__aperture > .footer__img { filter: drop-shadow(14px -10px 16px #0c2b3352); }
+}
+@media (max-width: 699px) {
+  .phone-demo { --phone-turn: -8deg; overflow-x: clip; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #work.offers-catalog.offers-deck .case, #work.offers-catalog.offers-deck .case::after { transition: none; }
+  .tempo-orb.has-movement .tempo-orb__movement, .signature.has-letters .signature__letters { animation: none; }
+}
+@media (forced-colors: active) {
+  .tempo-orb__movement, .signature__letters { display: none; }
+  .signature.has-letters #signature-name > span { color: CanvasText; }
+  .tempo-orb.has-movement .tempo-orb__portrait { opacity: 1; }
+}

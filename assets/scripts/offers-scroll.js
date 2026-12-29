@@ -21,14 +21,15 @@
   const title = nav.querySelector('.offers-navigation__title');
   const count = nav.querySelector('[data-count]');
   const line = nav.querySelector('.offers-navigation__line span');
-  const poses = [[0, 0, 0], [-8, -3, -6], [8, -6, 5], [2, -10, -2]];
+  // Décalage x, y (%), angle, profondeur (px) et rotation de la carte dans l'espace.
+  const poses = [[0, 0, 0, 0, 0], [-9, -3, -6, -90, 13], [9, -6, 5, -180, -13], [1, -10, -2, -270, 0]];
   const detailsOpen = () => cards[active].querySelector('details').open;
   const modulo = n => (n + cards.length) % cards.length;
 
   function schedule() {
     clearTimeout(timer);
     if (grid || touch || !motion.matches || !visible || paused || hovered || (focused && !resumeWhileFocused) || busy || detailsOpen() || document.hidden) return;
-    timer = setTimeout(() => change(active + 1, false), 2200);
+    timer = setTimeout(() => change(active + 1, false), 3000);
   }
   function layout(announce = false) {
     title.setAttribute('aria-live', announce ? 'polite' : 'off');
@@ -42,6 +43,9 @@
       card.style.setProperty('--offer-x', `${pose[0] * spread}%`);
       card.style.setProperty('--offer-y', `${pose[1] * spread}%`);
       card.style.setProperty('--offer-angle', `${pose[2] * spread}deg`);
+      card.style.setProperty('--offer-z', `${pose[3] * (spread > 1 ? 1.25 : 1)}px`);
+      card.style.setProperty('--offer-turn', `${pose[4] * spread}deg`);
+      card.style.setProperty('--offer-shade', String(Math.min(rank, 3) * .13));
       card.style.setProperty('--offer-opacity', rank < 4 ? '1' : '0');
       card.style.zIndex = String(cards.length - rank);
       card.classList.toggle('is-front', i === active);
@@ -67,15 +71,19 @@
     }
     busy = true;
     outgoing.classList.add('is-dealing');
-    outgoing.style.setProperty('--offer-x', index < active ? '-3%' : '3%');
-    outgoing.style.setProperty('--offer-y', '20%');
-    outgoing.style.setProperty('--offer-angle', index < active ? '-18deg' : '18deg');
+    // La carte se soulève vers le visiteur, pivote sur le côté, puis repasse derrière la pile.
+    const side = index < active ? -1 : 1;
+    outgoing.style.setProperty('--offer-x', `${side * 42}%`);
+    outgoing.style.setProperty('--offer-y', '4%');
+    outgoing.style.setProperty('--offer-z', '150px');
+    outgoing.style.setProperty('--offer-turn', `${side * -42}deg`);
+    outgoing.style.setProperty('--offer-angle', `${side * 9}deg`);
     dealTimer = setTimeout(() => {
       outgoing.classList.remove('is-dealing');
       active = target;
       layout(manual);
-      dealTimer = setTimeout(() => { busy = false; schedule(); }, 500);
-    }, 300);
+      dealTimer = setTimeout(() => { busy = false; schedule(); }, 560);
+    }, 380);
   }
   function configure() {
     clearTimeout(timer);

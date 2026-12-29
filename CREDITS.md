@@ -111,3 +111,10 @@ Inspiration de présentation et de mouvement : [Halden / Hyperiux, pile de carte
 Le portrait en veste grise détouré pour la signature est réutilisé dans l’accueil. Les particules reprennent le rendu Working du composant [Thinking Orb d’adrielzimbril / Space UI](https://21st.dev/@adrielzimbril/components/thinking-orb). Le rendu Canvas est adapté en JavaScript natif. Le code source et la licence MIT sont référencés dans `assets/vendor/thinking-orb/`.
 
 L’avatar `assets/images/avatar-hermes.png` est une caricature BD d’Alexandre, créée avec ImageGen à partir de son portrait. Le [scénario et le prompt de l’avatar](docs/scenario-hermes.md) sont conservés dans le dossier de travail.
+
+## 3D et animation
+
+- [Three.js](https://threejs.org) 0.187.0, licence MIT (`assets/vendor/three/LICENSE.txt`).
+- [GSAP](https://gsap.com) 3.15.1 et ScrollTrigger, licence standard gratuite GreenSock (https://gsap.com/standard-license).
+- Contours des lettres de la signature : police Gabarito, licence SIL OFL (`assets/fonts/gabarito-OFL.txt`).
+- Mouvement horloger, objets de la vue éclatée, textures et éclairages : modélisés pour ce site, sans modèle tiers.

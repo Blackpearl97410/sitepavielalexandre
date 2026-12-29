@@ -1365,15 +1365,19 @@ main > section { scroll-margin-top: calc(var(--header-height) + 16px); }
 @media(min-width:900px) { #footer .footer__grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
 </style>
 <link rel="stylesheet" href="assets/styles/learning-scene.css">
-<link rel="stylesheet" href="assets/styles/learning-three.css?v=20261126-readable-2">
+<link rel="stylesheet" href="assets/styles/learning-three.css?v=atelier-1">
 <link rel="stylesheet" href="assets/styles/offers-scroll.css?v=20261126-swipe-1">
-<script src="assets/scripts/learning-scene.js?v=three-20261126-readable-3" defer></script>
+<script src="assets/vendor/gsap/gsap.min.js" defer></script>
+<script src="assets/vendor/gsap/ScrollTrigger.min.js" defer></script>
+<script src="assets/scripts/learning-scene.js?v=atelier-1" defer></script>
 <link rel="stylesheet" href="assets/styles/sections-compact.css?v=20261126-tools-touch-4">
 <link rel="stylesheet" href="assets/styles/service-visuals.css?v=20261126-1">
 <script src="assets/scripts/service-visuals.js?v=20261126-1" defer></script>
 <script src="assets/scripts/tools-rail.js?v=20261126-touch-3" defer></script>
 <link rel="stylesheet" href="assets/styles/tempo.css?v=hermes-sans-bandeau">
 <script type="module" src="assets/scripts/tempo.js?v=hermes-calme"></script>
+<link rel="stylesheet" href="assets/styles/relief.css?v=atelier-1">
+<script src="assets/scripts/relief.js?v=atelier-1" defer></script>
 <script data-8b-part="motion-gate">
 if (matchMedia('(prefers-reduced-motion: no-preference)').matches && CSS.supports('animation-timeline: view()')) document.documentElement.setAttribute('data-8b-live', '');
 </script>
@@ -1423,7 +1427,7 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches && CSS.support
       <img class="tempo-orb__portrait" src="assets/images/portrait-alexandre-paviel-veste-grise-detoure.webp" width="1086" height="1448" alt="Alexandre Paviel en veste grise" fetchpriority="high">
       <canvas class="tempo-orb__canvas" aria-hidden="true"></canvas>
     </div>
-    <button class="tempo-orb__pause" type="button" aria-label="Mettre en pause l’animation de l’orbe" title="Mettre en pause l’animation de l’orbe" hidden><span aria-hidden="true">Ⅱ</span></button>
+    <button class="tempo-orb__pause" type="button" aria-label="Mettre en pause l’animation" title="Mettre en pause l’animation" hidden><span aria-hidden="true">Ⅱ</span></button>
   </figure>
 </section>
 
@@ -2068,8 +2072,8 @@ addEventListener('load', scan);
 document.addEventListener('animationstart', scan, true);
 })();
 </script>
-<script data-8b-part="scene-script:hero" type="module" src="assets/scripts/tempo-orb.mjs"></script>
-<script data-8b-part="scene-script:work" src="assets/scripts/offers-scroll.js?v=20261126-swipe-rapide-2" defer></script>
+<script data-8b-part="scene-script:hero" type="module" src="assets/scripts/tempo-orb.mjs?v=atelier-1"></script>
+<script data-8b-part="scene-script:work" src="assets/scripts/offers-scroll.js?v=atelier-1" defer></script>
 <script data-8b-part="scene-script:again">
 motionKit.scene('again', () => {
   const again = document.getElementById('again');
