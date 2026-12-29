@@ -3,6 +3,7 @@
  * Tout est procédural : aucun fichier HDR, modèle ou service externe (la CSP interdit connect-src).
  */
 import * as THREE from '../../vendor/three/three.min.mjs';
+import { createOptics } from './optique.mjs';
 export { THREE };
 
 export const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -73,6 +74,19 @@ export function roundedRect(w, h, r) {
   return shape;
 }
 
+/** Face plane : grille dense aux coins arrondis, que la carte de hauteur vient déplacer. */
+export function faceGrid(w, h, r, columns, rows) {
+  const geometry = new THREE.PlaneGeometry(w, h, columns, rows), position = geometry.attributes.position;
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), y = position.getY(i), cx = Math.sign(x) * (w / 2 - r), cy = Math.sign(y) * (h / 2 - r), dx = x - cx, dy = y - cy;
+    if (dx * cx <= 0 || dy * cy <= 0) continue;
+    // Le carré du coin est ramené dans son arc, sans plier la grille.
+    const long = Math.max(Math.abs(dx), Math.abs(dy)) / Math.hypot(dx, dy); position.setXY(i, cx + dx * long, cy + dy * long);
+  }
+  const uv = geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, position.getX(i) / w + .5, position.getY(i) / h + .5);
+  return geometry;
+}
+
 /** Coordonnées de texture 0-1 sur le plan XY : utile aux finitions soleillées. */
 export function planarUV(geometry, radius) {
   const position = geometry.attributes.position, uv = new Float32Array(position.count * 2);
@@ -117,6 +131,24 @@ export const genevaMap = (bands = 6) => {
     return [nx / 2 + .5, ny / 2 + .5, 1];
   }, true);
 };
+
+/** Relief gravé : une fonction de hauteur (0 à 1) donne la carte de déplacement et la carte de normales. */
+export function reliefMaps(size, height, slope = 1) {
+  const field = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) field[y * size + x] = height((x + .5) / size, (y + .5) / size);
+  return heightMaps(field, size, size, slope);
+}
+export function heightMaps(field, width, height, slope = 1) {
+  const normal = new Uint8Array(width * height * 4), lift = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const i = y * width + x, k = i * 4, l = field[x ? i - 1 : i], r = field[x < width - 1 ? i + 1 : i], b = field[y ? i - width : i], t = field[y < height - 1 ? i + width : i];
+    const nx = (l - r) * slope, ny = (b - t) * slope, n = 1 / Math.sqrt(nx * nx + ny * ny + 1);
+    normal[k] = (nx * n * .5 + .5) * 255; normal[k + 1] = (ny * n * .5 + .5) * 255; normal[k + 2] = (n * .5 + .5) * 255; normal[k + 3] = 255;
+    lift[k] = lift[k + 1] = lift[k + 2] = field[i] * 255; lift[k + 3] = 255;
+  }
+  const make = data => { const texture = new THREE.DataTexture(data, width, height); texture.magFilter = THREE.LinearFilter; texture.minFilter = THREE.LinearMipmapLinearFilter; texture.generateMipmaps = true; texture.anisotropy = 8; texture.needsUpdate = true; return texture; };
+  return { normalMap: make(normal), displacementMap: make(lift) };
+}
 
 /* ---------- Éclairage studio ---------- */
 
@@ -170,37 +202,47 @@ export const dayStudio = renderer => studioLight(renderer, {
 
 /**
  * Rendu, dimensions, mise en veille hors écran et ajustement de la définition.
- * `draw(dt, now)` renvoie true tant que la scène doit continuer à s'animer.
+ * `draw(dt, now, optics)` renvoie true tant que la scène doit continuer à s'animer.
+ * `look` et `lens` activent le rendu réaliste ; sans eux ou sans HDR, le rendu direct prend le relais.
  */
-export function createStage({ canvas, host = canvas, camera, scene, draw, onLost, exposure = 1, shadows = true, maxRatio = 2 }) {
+export function createStage({ canvas, host = canvas, camera, scene, draw, onLost, exposure = 1, shadows = true, maxRatio = 2, look = null, lens = {} }) {
   const context = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'high-performance' });
   if (!context) return null;
   const renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
   renderer.setClearColor(0x000000, 0);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = exposure;
   renderer.shadowMap.enabled = shadows;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   let ratio = Math.min(devicePixelRatio || 1, lowPower ? 1.5 : maxRatio);
-  let width = 0, height = 0, frame = 0, last = 0, visible = false, disposed = false, slow = 0, samples = 0;
-  const listeners = [];
+  let width = 0, height = 0, frame = 0, last = 0, visible = false, disposed = false, slow = 0, samples = -45;
+  const listeners = [], optics = look && createOptics(renderer, look, { exposure, ...lens });
+  let parked = 0;
+  const paint = settle => { if (optics) optics.render(scene, camera, settle); else renderer.render(scene, camera); };
 
   function tick(now) {
     frame = 0;
     if (disposed || !visible || document.hidden || !width) return;
     const elapsed = last ? now - last : 16;
     const dt = Math.min(elapsed / 1000, .05); last = now;
-    const running = draw(dt, now / 1000);
-    renderer.render(scene, camera);
+    const running = draw(dt, now / 1000, optics);
+    paint(!running);
     // Une définition un peu plus basse vaut mieux qu'un mouvement saccadé.
     if (running && elapsed < 200) {
-      slow += elapsed; samples++;
+      // Les premières images paient encore le chargement de la page : elles ne comptent pas.
+      if (samples++ >= 0) slow += elapsed;
       if (samples === 45) {
-        if (slow / samples > 25 && ratio > .8) { ratio = Math.max(.8, ratio * .8); resize(true); }
+        if (slow / samples > 22) {
+          // On retire d'abord des pixels, puis le flou, puis les reflets tracés.
+          if (ratio > 1.1) { ratio = Math.max(1.1, ratio * .8); resize(true); }
+          else if (optics?.level > 0) optics.level--;
+          else if (ratio > .8) { ratio = Math.max(.8, ratio * .8); resize(true); }
+        }
         slow = samples = 0;
       }
     }
-    if (running) frame = requestAnimationFrame(tick); else last = 0;
+    // request() ne réserve qu'une image à la fois, même si un changement de taille en a déjà demandé une.
+    if (running) request(); else last = 0;
   }
   function request() { if (!frame && !disposed && visible && !document.hidden) frame = requestAnimationFrame(tick); }
   function resize(force = false) {
@@ -210,18 +252,24 @@ export function createStage({ canvas, host = canvas, camera, scene, draw, onLost
     renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
     listeners.forEach(listener => listener(w, h));
     // setSize vide le canvas : un rendu immédiat évite un clignotement.
-    if (visible && !disposed) { draw(0, performance.now() / 1000); renderer.render(scene, camera); }
+    if (visible && !disposed) { draw(0, performance.now() / 1000, optics); paint(true); }
     request();
   }
   const sizes = new ResizeObserver(() => resize());
+  // Une scène proche est préparée une fois, sans s'animer : deux scènes ne se partagent jamais la carte graphique pour rien.
+  const near = new IntersectionObserver(entries => {
+    clearTimeout(parked);
+    if (!entries.at(-1).isIntersecting) parked = setTimeout(() => optics?.release(), 4000);
+    else if (!visible && width && !disposed) { draw(0, performance.now() / 1000, optics); paint(true); }
+  }, { rootMargin: '160px' });
   const sight = new IntersectionObserver(entries => {
     visible = entries.at(-1).isIntersecting; last = 0;
     if (visible) request(); else { cancelAnimationFrame(frame); frame = 0; }
-  }, { rootMargin: '80px' });
+  }, { rootMargin: '-2px' });
   const wake = () => { last = 0; request(); };
   function dispose() {
     if (disposed) return;
-    disposed = true; cancelAnimationFrame(frame); sizes.disconnect(); sight.disconnect();
+    disposed = true; cancelAnimationFrame(frame); clearTimeout(parked); sizes.disconnect(); near.disconnect(); sight.disconnect();
     document.removeEventListener('visibilitychange', wake); reducedMotion.removeEventListener('change', wake);
     scene.traverse(object => {
       object.geometry?.dispose();
@@ -230,19 +278,20 @@ export function createStage({ canvas, host = canvas, camera, scene, draw, onLost
         material.dispose();
       }
     });
-    scene.environment?.dispose(); renderer.dispose();
+    scene.environment?.dispose(); optics?.dispose(); look?.dispose(); renderer.dispose();
   }
   canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); dispose(); onLost?.(); });
   document.addEventListener('visibilitychange', wake); reducedMotion.addEventListener('change', wake);
 
   return {
-    renderer, request, resize, dispose,
+    renderer, optics, request, resize, dispose,
     onResize(listener) { listeners.push(listener); if (width) listener(width, height); },
     /** Compile les matières avant l'affichage : pas d'à-coup à l'apparition. */
     async start() {
-      resize(); await renderer.compileAsync(scene, camera);
+      resize(); renderer.setRenderTarget(optics?.target ?? null);
+      const ready = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await ready;
       if (disposed) return;
-      sizes.observe(canvas); sight.observe(host);
+      sizes.observe(canvas); near.observe(host); sight.observe(host);
     },
     get size() { return { width, height }; }
   };

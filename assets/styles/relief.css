@@ -1,14 +1,17 @@
 /* Relief : scènes WebGL, cartes en vraie perspective et entrées en profondeur. */
 .tempo-orb__movement { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.tempo-orb.has-movement { background: radial-gradient(ellipse at 74% 40%, #1c4a47, #0d2529 42%, #071318 76%); }
-.tempo-orb.has-movement .tempo-orb__movement { animation: atelier-lights 1.6s ease-out both; }
-.tempo-orb.has-movement .tempo-orb__dial, .tempo-orb.has-movement .tempo-orb__canvas { visibility: hidden; }
+/* Dès le premier affichage, le fond est celui de la scène 3D. L'orbe 2D (is-orbit) ne sert que de secours. */
+.tempo-orb:not(.is-orbit) { background: radial-gradient(ellipse at 74% 40%, #1c4a47, #0d2529 42%, #071318 76%); }
+.tempo-orb.has-movement .tempo-orb__movement { animation: atelier-lights .7s ease-out both; }
+.tempo-orb:not(.is-orbit) .tempo-orb__dial, .tempo-orb:not(.is-orbit) .tempo-orb__canvas { visibility: hidden; }
 /* Le portrait HTML reste dans la page pour les lecteurs d'écran ; la scène dessine le même. */
-.tempo-orb.has-movement .tempo-orb__portrait { opacity: 0; }
+/* Connexion lente : le portrait seul se montre après trois secondes, puis cède la place à la scène. */
+.tempo-orb:not(.is-orbit) .tempo-orb__portrait { animation: atelier-lights .6s 3s ease-out backwards; }
+.tempo-orb.has-movement .tempo-orb__portrait { opacity: 0; animation: none; transition: opacity .5s; }
 @keyframes atelier-lights { from { opacity: 0; } }
-.tempo-orb.has-movement::after { background: linear-gradient(90deg, #071318f5 0%, #071318d6 24%, #0713186b 37%, transparent 48%), linear-gradient(0deg, #071318f2, #07131870 10%, transparent 26%); }
+.tempo-orb:not(.is-orbit)::after { background: linear-gradient(90deg, #071318f5 0%, #071318d6 24%, #0713186b 37%, transparent 48%), linear-gradient(0deg, #071318f2, #07131870 10%, transparent 26%); }
 @media (max-width: 899px) {
-  .tempo-orb.has-movement::after { background: linear-gradient(180deg, #071318f2 8%, #071318cc 36%, #07131855 54%, transparent 70%, #071318d9 100%); }
+  .tempo-orb:not(.is-orbit)::after { background: linear-gradient(180deg, #071318f2 8%, #071318cc 36%, #07131855 54%, transparent 70%, #071318d9 100%); }
 }
 
 /* Commande de la vue éclatée : lisible même devant le présentoir. */
@@ -40,6 +43,22 @@
 .phone-shell__screen { position: relative; }
 .phone-shell__screen::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: linear-gradient(112deg, #ffffff38 0%, #ffffff12 24%, transparent 24.4%); }
 .phone-demo__controls { margin-top: 24px; }
+
+/* Versions modelées : le canvas dessine la matière, le HTML garde les textes et les commandes. */
+.offers-relief, .phone-relief { position: absolute; pointer-events: none; }
+.offers-relief { left: -62%; top: -24%; width: 224%; height: 164%; max-width: none; }
+#work.offers-catalog:not(.offers-deck) .offers-relief { display: none; }
+#work.offers-catalog.offers-deck.has-cards .case { background: none; box-shadow: none; opacity: 0; transition: transform 760ms cubic-bezier(.2, .75, .1, 1), opacity 120ms; }
+#work.offers-catalog.offers-deck.has-cards .case.is-dealing { transition: transform 380ms cubic-bezier(.45, .05, .55, .95), opacity 60ms; }
+#work.offers-catalog.offers-deck.has-cards .case.is-front:not(.is-dealing) { opacity: 1; transition-delay: 0s, 560ms; }
+#work.offers-catalog.offers-deck.has-cards .case::after, #work.offers-catalog.offers-deck.has-cards .work__window::after { content: none; }
+#work.offers-catalog.offers-deck.has-cards .offer-card__art { opacity: 0; }
+/* Une carte en vol peut dépasser un peu en bas ; la largeur, elle, reste tenue. */
+#work.offers-catalog.offers-deck.has-cards .work__stage { overflow-x: clip; overflow-y: visible; }
+.phone-demo { position: relative; isolation: isolate; }
+.phone-relief { z-index: -1; left: 50%; top: -70px; width: max(150%, 640px); height: calc(100% + 120px); margin-left: calc(max(150%, 640px) / -2); max-width: none; }
+.phone-demo.has-phone .phone-shell { background: none; border-color: transparent; box-shadow: none; }
+.phone-demo.has-phone .phone-shell::before, .phone-demo.has-phone .phone-shell::after { content: none; }
 
 /* Blocs éditoriaux : ombres en deux temps, contact puis diffusion. */
 .linkedin-profile { box-shadow: 0 1px 0 #fff inset, 0 2px 3px #11182014, 0 14px 22px -10px #0f2a3829, 0 50px 80px -34px #0f2a3859; }
@@ -87,4 +106,5 @@
   #outils .tool-sketch__drawing.has-relief > img { opacity: 1; }
   .signature.has-letters #signature-name > span { color: CanvasText; }
   .tempo-orb.has-movement .tempo-orb__portrait { opacity: 1; }
+  .tempo-orb:not(.is-orbit) .tempo-orb__portrait { animation: none; }
 }

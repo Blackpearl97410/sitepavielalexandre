@@ -5,6 +5,8 @@
  */
 import { THREE, TAU, createStage, nightStudio, trackPointer, reducedMotion, lowPower, damp, smooth, easeOut, clamp01 } from './studio.mjs';
 import { createMaterials, gear, gearRadius, meshAngle, bridge, jewel, screws, balance, hand, turnedRing, pinion, part } from './horlogerie.mjs';
+import { createLook } from './matieres.mjs';
+import { UNDEVELOP } from './optique.mjs';
 
 const DIAL = 11.6;
 
@@ -14,7 +16,7 @@ function buildMovement(materials) {
 
   const base = layer(-1.35, -6.4);
   base.add(turnedRing([[0, -.2], [4.72, -.2], [4.78, -.14], [4.78, .02], [4.7, .1], [0, .1]], materials.steelPolished, { segments: 180 }));
-  const plateFace = part(new THREE.CircleGeometry(4.68, 160), materials.main, { cast: false });
+  const plateFace = part(new THREE.RingGeometry(.01, 4.68, lowPower ? 336 : 588, lowPower ? 40 : 76), materials.main, { cast: false });
   plateFace.position.z = .102;
   base.add(plateFace);
   // Filets polis : ils donnent l'échelle et renvoient la lumière entre les roues.
@@ -148,22 +150,33 @@ export async function createMovement({ figure, onLost }) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(26, 1, 1, 120);
   let paused = false, scroll = 0, intro = reducedMotion.matches ? 1 : 0, clock = 0, distance = 24;
   const view = { yaw: 0, pitch: 0, scroll: 0 };
-  const stage = createStage({ canvas, host: figure, camera, scene, exposure: 1.05, maxRatio: 1.75, draw, onLost: () => { canvas.remove(); onLost?.(); } });
+  const look = createLook({ steps: lowPower ? 10 : 15 });
+  const stage = createStage({ canvas, host: figure, camera, scene, exposure: 1.02, maxRatio: 1.5, look, lens: { contrast: 1.1, maxBlur: 7, reach: 3.4, thickness: .4, occlusion: .85 }, draw, onLost: () => { canvas.remove(); onLost?.(); } });
   if (!stage) { canvas.remove(); return null; }
   scene.environment = nightStudio(stage.renderer); scene.environmentIntensity = .9;
   scene.fog = new THREE.Fog(0x08171d, 20, 60);
 
-  const materials = createMaterials(), movement = buildMovement(materials), cage = buildCage(materials);
-  scene.add(movement.root, cage.group);
+  look.setLamp({ direction: [.5, .55, -.65], color: 0xc9ffe6, power: 2.6, measure: false });
+  const materials = createMaterials(look), movement = buildMovement(materials), cage = buildCage(materials);
+  scene.add(movement.root, cage.group); look.veil(scene);
 
   const key = new THREE.DirectionalLight(0xfff3df, 3.4); key.position.set(-6.5, 8.5, 11); key.castShadow = true;
   key.shadow.mapSize.setScalar(lowPower ? 1024 : 2048);
   Object.assign(key.shadow.camera, { left: -7.5, right: 7.5, top: 7.5, bottom: -7.5, near: 2, far: 32 });
   key.shadow.bias = -.0006; key.shadow.normalBias = .03; key.shadow.radius = 4; scene.add(key, key.target);
-  const rim = new THREE.PointLight(0x8fe8cb, 24, 22, 1.7); rim.position.set(1, 1.4, 1.5); scene.add(rim);
+  const rim = new THREE.PointLight(0xbfe9dc, 11, 22, 1.7); rim.position.set(1, 1.4, 1.5); scene.add(rim);
 
   const texture = portraitTexture(image), ratio = image.naturalWidth / image.naturalHeight;
   const portrait = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: texture, transparent: true, toneMapped: false, depthWrite: false, fog: false }));
+  const optics = stage.optics;
+  if (optics) portrait.material.onBeforeCompile = shader => {
+    // Le développement de l'image est annulé d'avance : les couleurs du portrait restent celles du fichier.
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${UNDEVELOP}`)
+      .replace('#include <opaque_fragment>', `diffuseColor.a = smoothstep(.03, .9, diffuseColor.a);\noutgoingLight = undevelop(outgoingLight, ${optics.exposure.toFixed(3)}, ${optics.contrast.toFixed(3)});\n#include <opaque_fragment>`);
+  };
+  // Silhouette invisible, dessinée en premier : elle place le portrait à sa distance et évite de calculer le rouage caché derrière lui.
+  const silhouette = new THREE.Mesh(portrait.geometry, new THREE.MeshBasicMaterial({ map: texture, alphaTest: .9, colorWrite: false }));
+  silhouette.renderOrder = -10; portrait.add(silhouette);
   portrait.renderOrder = 2; portrait.castShadow = true;
   portrait.customDepthMaterial = new THREE.MeshDepthMaterial({ map: texture, alphaTest: .5 });
   scene.add(portrait);
@@ -196,7 +209,7 @@ export async function createMovement({ figure, onLost }) {
   });
   const pointer = trackPointer(figure.parentElement, () => stage.request());
 
-  function draw(dt) {
+  function draw(dt, _, optics) {
     const still = reducedMotion.matches;
     if (still) { intro = 1; view.yaw = view.pitch = 0; view.scroll = 0; }
     else {
@@ -228,12 +241,14 @@ export async function createMovement({ figure, onLost }) {
     cage.group.scale.setScalar(.55 + .45 * easeOut(intro * 1.1));
 
     const lit = smooth(intro * 1.6);
-    key.intensity = 3.4 * lit; rim.intensity = 24 * lit; scene.environmentIntensity = .1 + 1 * lit;
+    key.intensity = 3.4 * lit; rim.intensity = 11 * lit; scene.environmentIntensity = .1 + 1 * lit;
     scene.environmentRotation.set(view.pitch * 1.6, view.yaw * 2.4 + settle * 2.2 + Math.sin(clock * .22) * .22, 0);
     portrait.material.opacity = 1;
     portrait.position.set(seat.x + view.yaw * 1.1, seat.y - out * 1.1, PLANE); halo.material.opacity = .2 * lit;
     motes.rotation.z = clock * .012; motes.position.y = Math.sin(clock * .2) * .25 + out * 2.4;
     camera.position.set(0, 0, distance * (1 - out * .2) + settle * 3); camera.lookAt(0, 0, 0);
+    // Mise au point sur le visage : le rouage recule doucement dans le flou quand il s'ouvre.
+    if (optics) { optics.focus(camera.position.z - PLANE + .9); optics.setAperture(8.5); }
     return !still && (!paused || intro < 1 || Math.abs(view.scroll - scroll) > .001 || Math.abs(view.yaw - pointer.x * .16) > .001);
   }
 

@@ -5,6 +5,7 @@
  */
 import { THREE, createStage, studioLight, trackPointer, reducedMotion, lowPower, damp, easeOut, clamp01, creased } from './studio.mjs';
 import { glyphs, metrics } from './lettres-gabarito.mjs';
+import { createLook } from './matieres.mjs';
 
 function glyphShapes(glyph) {
   const path = new THREE.ShapePath();
@@ -36,13 +37,16 @@ export async function createLetters({ scene: host, lines, onLost }) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(24, 1, 10, 20000);
   let time = 0, arrival = reducedMotion.matches ? 1 : 0, shown = reducedMotion.matches, scroll = .5;
   const view = { x: 0, y: 0, scroll: .5 };
-  const stage = createStage({ canvas, host, camera, scene, exposure: 1.05, maxRatio: 1.75, draw, onLost: () => { canvas.remove(); onLost?.(); } });
+  const look = createLook({ steps: lowPower ? 12 : 18, rays: lowPower ? 7 : 11 });
+  const stage = createStage({ canvas, host, camera, scene, exposure: 1, maxRatio: 1.75, look, lens: { contrast: 1.12, maxBlur: 6, occlusion: .9 }, draw, onLost: () => { canvas.remove(); onLost?.(); } });
   if (!stage) { canvas.remove(); return null; }
   scene.environment = light(stage.renderer); scene.environmentIntensity = .85;
 
-  const face = color => new THREE.MeshPhysicalMaterial({ color, metalness: .82, roughness: .34, clearcoat: 1, clearcoatRoughness: .07, anisotropy: .45 });
-  const edge = new THREE.MeshPhysicalMaterial({ color: 0xd8ad62, metalness: 1, roughness: .18 });
-  const materials = [face(0x04594e), face(0x101c20)];
+  look.setLamp({ direction: [.4, .7, -.6], color: 0xd8ffee, power: .5, measure: false });
+  // Unités de police : une lettre mesure environ 700, d'où les échelles réduites et les reliefs plus grands.
+  const face = (color, depth) => look.real(new THREE.MeshPhysicalMaterial({ color, metalness: .55, roughness: .36, clearcoat: 1, clearcoatRoughness: .05 }), { scale: .0016, lift: 2, rough: .14, stain: .035, wear: .0005, coat: .8, smudge: .04, scatter: { depth, force: .16, wrap: .3, body: .3 } });
+  const edge = look.real(new THREE.MeshPhysicalMaterial({ color: 0xd8ad62, metalness: 1, roughness: .2 }), { finish: 'brushed', scale: .0042, lift: .7, rough: .3, wear: .002 });
+  const materials = [face(0x055a4e, [.06, .3, .2]), face(0x16262c, [.08, .12, .16])];
   const cache = new Map();
   const geometryOf = letter => {
     if (!cache.has(letter)) {
@@ -95,9 +99,10 @@ export async function createLetters({ scene: host, lines, onLost }) {
     key.position.set(-width * .22, height * .6, 1700);
     camera.aspect = width / height; camera.position.z = height / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); camera.far = camera.position.z * 3; camera.updateProjectionMatrix();
   });
+  look.veil(scene);
   const pointer = trackPointer(host, () => stage.request());
 
-  function draw(dt) {
+  function draw(dt, _, optics) {
     const still = reducedMotion.matches, [width, height] = size;
     if (still) { arrival = 1; view.x = view.y = 0; view.scroll = .5; }
     else {
@@ -118,6 +123,11 @@ export async function createLetters({ scene: host, lines, onLost }) {
     lamp.position.set(view.x * width / 2, -view.y * height / 2, unit * 520); lamp.intensity = still ? 0 : 1.1 * Math.min(1, Math.hypot(view.x, view.y) * 3);
     scene.environmentRotation.set(view.y * .25, view.x * .7 + (still ? 0 : Math.sin(time * .35) * .2) + (view.scroll - .5) * .9, 0);
     camera.position.x = view.x * width * .035; camera.position.y = -view.y * height * .02; camera.lookAt(camera.position.x * .3, camera.position.y * .3, 0);
+    if (optics) {
+      // La scène est en pixels : la portée des rayons et la mise au point suivent la taille des lettres.
+      Object.assign(optics.trace, { reach: unit * 620, thickness: unit * 90 });
+      optics.focus(camera.position.z - unit * 150); optics.setAperture(26);
+    }
     return !still;
   }
   await stage.start();

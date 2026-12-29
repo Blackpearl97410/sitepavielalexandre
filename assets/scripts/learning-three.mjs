@@ -3,26 +3,31 @@
  * Même interface que la version précédente (setOpen, select, dispose), avec en plus
  * setProgress() pour que l'ouverture suive le défilement.
  */
-import { THREE, TAU, createStage, dayStudio, trackPointer, reducedMotion, lowPower, damp, smooth, easeOut, clamp01, plate, roundedRect, turnedMap, planarUV } from './atelier/studio.mjs';
+import { THREE, TAU, createStage, dayStudio, trackPointer, reducedMotion, lowPower, damp, smooth, easeOut, clamp01, plate, roundedRect, turnedMap, heightMaps, faceGrid } from './atelier/studio.mjs';
 import { turnedRing, part } from './atelier/horlogerie.mjs';
+import { createLook } from './atelier/matieres.mjs';
 
+const UP = new THREE.Vector3(0, 1, 0), focus = new THREE.Vector3();
 const WIDTH = 4.5, DEPTH = 2.15, STEP = 1.62;
 
-function createMaterials() {
+function createMaterials(look) {
   const turned = turnedMap();
-  const metal = options => new THREE.MeshPhysicalMaterial({ metalness: 1, roughness: .22, ...options });
-  const lacquer = (color, options) => new THREE.MeshPhysicalMaterial({ color, roughness: .38, clearcoat: 1, clearcoatRoughness: .06, ...options });
+  const metal = (options, surface) => look.real(new THREE.MeshPhysicalMaterial({ metalness: 1, roughness: .22, ...options }), { scale: 1.1, lift: .0016, rough: .2, stain: .02, wear: .5, ...surface });
+  const lacquer = (color, options, surface) => look.real(new THREE.MeshPhysicalMaterial({ color, roughness: .42, clearcoat: 1, clearcoatRoughness: .05, ...options }), { scale: 1.3, lift: .0022, rough: .3, stain: .05, wear: .45, coat: .7, smudge: .1, ...surface });
   return {
     gold: metal({ color: 0xd6a95a, roughness: .17 }),
-    goldSatin: metal({ color: 0xd2a962, roughness: .32, anisotropy: .7, anisotropyMap: turned }),
+    goldSatin: metal({ color: 0xd2a962, roughness: .32, anisotropy: .7, anisotropyMap: turned }, { finish: 'grain', scale: 3, lift: .0006 }),
     steel: metal({ color: 0xcfdcdb, roughness: .2 }),
-    emerald: lacquer(0x0a6c60),
+    // Laque émeraude : la lumière y pénètre un peu, comme dans un émail.
+    emerald: lacquer(0x0a6c60, {}, { scatter: { depth: [.05, .2, .15], force: .5, wrap: .25 } }),
+    facet: lacquer(0x0a6c60, { flatShading: true }),
     deep: lacquer(0x0b2f30),
-    ivory: lacquer(0xf3efe4, { roughness: .5, clearcoatRoughness: .2 }),
-    wood: new THREE.MeshStandardMaterial({ color: 0xd9ac77, roughness: .75 }),
-    graphite: metal({ color: 0x2a3335, roughness: .38 }),
-    mint: new THREE.MeshPhysicalMaterial({ color: 0xa9f0d2, roughness: .12, clearcoat: 1, emissive: 0x4fd0a3, emissiveIntensity: .35 }),
-    ceramic: lacquer(0xe9f0f0, { roughness: .42, clearcoatRoughness: .16 })
+    // Porcelaine tendre et cuir grainé.
+    ivory: lacquer(0xd8d0bd, { roughness: .5, clearcoat: .7, clearcoatRoughness: .16 }, { scatter: { depth: [.42, .27, .16], force: .75, wrap: .5 } }),
+    leather: look.real(new THREE.MeshPhysicalMaterial({ color: 0x0c5a50, roughness: .52, clearcoat: .25, clearcoatRoughness: .4 }), { finish: 'grain', scale: 3.6, lift: .0085, rough: .3, stain: .22, wear: .8, coat: 1 }),
+    wood: look.real(new THREE.MeshPhysicalMaterial({ color: 0xd9ac77, roughness: .72 }), { finish: 'brushed', scale: 2.4, lift: .006, stain: .5, rough: .3, scatter: { depth: [.16, .09, .04], force: .5, wrap: .4 } }),
+    graphite: metal({ color: 0x2a3335, roughness: .38 }, { finish: 'grain', scale: 4, lift: .002 }),
+    ceramic: lacquer(0xd2dad7, { roughness: .44, clearcoat: .8, clearcoatRoughness: .1 }, { scale: .9, lift: .003, scatter: { depth: [.3, .26, .22], force: .05, wrap: .3, body: .6 } })
   };
 }
 
@@ -58,9 +63,9 @@ const OBJECTS = [
   // Les bons outils : mallette gainée, coins et fermoirs métalliques.
   m => {
     const g = new THREE.Group(), lid = new THREE.Group();
-    const lower = pad(1.42, .92, .26, .15, m.emerald, .06); lower.position.y = .15; g.add(lower);
+    const lower = pad(1.42, .92, .26, .15, m.leather, .06); lower.position.y = .15; g.add(lower);
     const belt = pad(1.46, .96, .05, .16, m.gold, .015); belt.position.y = .3; g.add(belt);
-    const upper = pad(1.42, .92, .24, .15, m.emerald, .07); upper.position.y = .12; lid.add(upper);
+    const upper = pad(1.42, .92, .24, .15, m.leather, .07); upper.position.y = .12; lid.add(upper);
     const crest = lying(turnedRing([[0, .03], [.13, .03], [.16, .015], [.17, -.03]], m.goldSatin, { segments: 48 })); crest.position.set(0, .25, .02); lid.add(crest);
     lid.position.set(0, .32, 0); g.add(lid);
     for (const x of [-.4, .4]) { const clasp = pad(.17, .13, .22, .03, m.gold, .02); clasp.position.set(x, .3, .46); g.add(clasp); }
@@ -71,7 +76,7 @@ const OBJECTS = [
   // La pratique : crayon hexagonal, virole et trait doré qui vient d'être tracé.
   m => {
     const g = new THREE.Group(), pencil = new THREE.Group();
-    const barrel = part(new THREE.CylinderGeometry(.115, .115, 1.02, 6), m.emerald); barrel.material = m.emerald.clone(); barrel.material.flatShading = true; barrel.position.y = .82; pencil.add(barrel);
+    const barrel = part(new THREE.CylinderGeometry(.115, .115, 1.02, 6), m.emerald); barrel.material = m.facet; barrel.position.y = .82; pencil.add(barrel);
     const cone = part(new THREE.CylinderGeometry(.108, .034, .25, 6), m.wood); cone.position.y = .185; pencil.add(cone);
     const lead = part(new THREE.CylinderGeometry(.034, .004, .08, 16), m.graphite); lead.position.y = .02; pencil.add(lead);
     const ferrule = turnedRing([[.118, -.1], [.128, -.08], [.118, -.05], [.128, -.02], [.118, .01], [.128, .04], [.118, .08]], m.gold, { segments: 40 }); ferrule.rotation.x = -Math.PI / 2; ferrule.position.y = 1.41; pencil.add(ferrule);
@@ -116,21 +121,30 @@ const OBJECTS = [
 function faceTextures(index, title, anisotropy) {
   const W = 1536, H = Math.round(W * (DEPTH - .16) / (WIDTH - .16));
   const make = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return [c, c.getContext('2d')]; };
-  const [colorCanvas, color] = make(), [finishCanvas, finish] = make();
+  const [colorCanvas, color] = make(), [finishCanvas, finish] = make(), [reliefCanvas, relief] = make();
   const sheen = color.createLinearGradient(0, 0, W, H); sheen.addColorStop(0, '#17695f'); sheen.addColorStop(1, '#0d453f');
   color.fillStyle = sheen; color.fillRect(0, 0, W, H);
   finish.fillStyle = 'rgb(0,110,0)'; finish.fillRect(0, 0, W, H); // vert : rugosité ; bleu : métal
-  for (const [ctx, style] of [[color, '#f0cd8a'], [finish, 'rgb(0,60,255)']]) {
-    ctx.strokeStyle = ctx.fillStyle = style; ctx.lineWidth = 5; ctx.beginPath(); ctx.roundRect(34, 34, W - 68, H - 68, 46); ctx.stroke();
+  relief.fillStyle = '#404040'; relief.fillRect(0, 0, W, H); relief.filter = 'blur(2.2px)';
+  // Filets et numéro en or appliqué ; le titre est un émail posé en relief.
+  for (const [ctx, style] of [[color, '#f0cd8a'], [finish, 'rgb(0,60,255)'], [relief, '#a8a8a8']]) {
+    ctx.strokeStyle = ctx.fillStyle = style; ctx.lineWidth = 7; ctx.beginPath(); ctx.roundRect(34, 34, W - 68, H - 68, 46); ctx.stroke();
     ctx.font = '600 44px Onest, sans-serif'; ctx.fillText(String(index + 1).padStart(2, '0'), 78, 112);
-    ctx.fillRect(728, H / 2 + (title.length === 1 ? 74 : 122), 74, 6);
+    ctx.fillRect(728, H / 2 + (title.length === 1 ? 74 : 122), 74, 7);
   }
-  color.fillStyle = '#fbf8ef'; color.font = '700 128px Gabarito, sans-serif'; color.textBaseline = 'middle';
-  title.forEach((line, i) => color.fillText(line, 724, H / 2 + (i - (title.length - 1) / 2) * 126 - (title.length === 1 ? 0 : 14), 740));
+  for (const [ctx, style] of [[color, '#fbf8ef'], [finish, 'rgb(0,70,0)'], [relief, '#ffffff']]) {
+    ctx.fillStyle = style; ctx.font = '700 128px Gabarito, sans-serif'; ctx.textBaseline = 'middle';
+    title.forEach((line, i) => ctx.fillText(line, 724, H / 2 + (i - (title.length - 1) / 2) * 126 - (title.length === 1 ? 0 : 14), 740));
+  }
   const map = new THREE.CanvasTexture(colorCanvas); map.colorSpace = THREE.SRGBColorSpace;
   const finishMap = new THREE.CanvasTexture(finishCanvas);
   map.anisotropy = finishMap.anisotropy = anisotropy;
-  return { map, finishMap };
+  // Hauteur lue à moitié de définition, de bas en haut comme les textures.
+  const w = W / 2, h = H >> 1, small = document.createElement('canvas'); small.width = w; small.height = h;
+  const pen = small.getContext('2d', { willReadFrequently: true }); pen.drawImage(reliefCanvas, 0, 0, w, h);
+  const pixels = pen.getImageData(0, 0, w, h).data, field = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) field[(h - 1 - y) * w + x] = pixels[(y * w + x) * 4] / 255;
+  return { map, finishMap, ...heightMaps(field, w, h, 5) };
 }
 
 export async function createLearningScene({ demo, toggle, steps, onFallback }) {
@@ -142,11 +156,13 @@ export async function createLearningScene({ demo, toggle, steps, onFallback }) {
   let targetOpen = 0, selected = 0, open = 0, arrival = reducedMotion.matches ? 1 : 0, clock = 0, disposed = false, size = [1, 1], shift = 0;
   const view = { yaw: 0, pitch: 0 };
   const restore = () => { if (disposed) return; disposed = true; demo.classList.remove('has-webgl'); canvas.remove(); onFallback?.(); };
-  const stage = createStage({ canvas, host: demo, camera, scene, exposure: 1.02, draw, onLost: restore });
+  const look = createLook({ steps: lowPower ? 12 : 20, rays: lowPower ? 7 : 14 });
+  const stage = createStage({ canvas, host: demo, camera, scene, exposure: .92, maxRatio: 1.75, look, lens: { contrast: 1.12, maxBlur: 6, reach: 3.2, thickness: .3, occlusion: .9 }, draw, onLost: restore });
   if (!stage) { restore(); return null; }
-  scene.environment = dayStudio(stage.renderer); scene.environmentIntensity = .82;
+  scene.environment = dayStudio(stage.renderer); scene.environmentIntensity = .62;
 
-  const materials = createMaterials(), assembly = new THREE.Group(); scene.add(assembly);
+  look.setLamp({ direction: [.45, .5, -.75], color: 0xfff0d2, power: 1.15, radius: 5.2, size: lowPower ? 256 : 512 });
+  const materials = createMaterials(look), assembly = new THREE.Group(); scene.add(assembly);
   const key = new THREE.DirectionalLight(0xfff4e0, 2.6); key.position.set(-3.6, 15, 6); key.castShadow = true;
   key.shadow.mapSize.setScalar(lowPower ? 1024 : 2048);
   Object.assign(key.shadow.camera, { left: -6, right: 6, top: 9, bottom: -6, near: 1, far: 32 });
@@ -156,17 +172,15 @@ export async function createLearningScene({ demo, toggle, steps, onFallback }) {
   const anisotropy = Math.min(8, stage.renderer.capabilities.getMaxAnisotropy());
   const body = plate(roundedRect(WIDTH, DEPTH, .3), .2, { bevel: .05, segments: 5, curves: 20 });
   const frame = plate(roundedRect(WIDTH + .07, DEPTH + .07, .33), .07, { bevel: .025, segments: 4, curves: 20 });
-  const face = new THREE.ShapeGeometry(roundedRect(WIDTH - .16, DEPTH - .16, .23), 24);
-  const facePosition = face.attributes.position, faceUV = face.attributes.uv;
-  for (let i = 0; i < faceUV.count; i++) faceUV.setXY(i, facePosition.getX(i) / (WIDTH - .16) + .5, facePosition.getY(i) / (DEPTH - .16) + .5);
-  const dim = new THREE.Color(0x6f8f8b), bright = new THREE.Color(0xffffff);
+  const face = faceGrid(WIDTH - .16, DEPTH - .16, .23, lowPower ? 120 : 220, lowPower ? 56 : 104);
+  const dim = new THREE.Color(0x9ab0ac), bright = new THREE.Color(0xffffff);
   const cards = steps.map((step, index) => {
     const group = new THREE.Group(); assembly.add(group);
     group.add(lying(part(body, materials.deep)), lying(part(frame, materials.gold)));
     const words = step.dataset.title.split(' '), split = words.length === 3 ? 2 : 1;
-    const { map: texture, finishMap } = faceTextures(index, [words.slice(0, split).join(' '), words.slice(split).join(' ')].filter(Boolean), anisotropy);
-    const material = new THREE.MeshPhysicalMaterial({ map: texture, metalnessMap: finishMap, roughnessMap: finishMap, metalness: 1, roughness: 1, clearcoat: .5, clearcoatRoughness: .12, envMap: scene.environment, envMapIntensity: .26, emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: 0 });
-    const label = lying(part(face, material, { cast: false })); label.position.y = .102; group.add(label);
+    const { map: texture, finishMap, normalMap, displacementMap } = faceTextures(index, [words.slice(0, split).join(' '), words.slice(split).join(' ')].filter(Boolean), anisotropy);
+    const material = look.real(new THREE.MeshPhysicalMaterial({ map: texture, metalnessMap: finishMap, roughnessMap: finishMap, normalMap, normalScale: new THREE.Vector2(.8, .8), displacementMap, displacementScale: .026, displacementBias: -.0065, metalness: 1, roughness: 1, clearcoat: .55, clearcoatRoughness: .09, clearcoatNormalMap: normalMap, clearcoatNormalScale: new THREE.Vector2(.5, .5), envMap: scene.environment, envMapIntensity: .3, emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: 0 }), { scale: .8, lift: .0016, rough: .3, wear: .3, coat: .8, smudge: .14 });
+    const label = lying(part(face, material, { cast: false })); label.position.y = .1005; group.add(label);
     const object = OBJECTS[index](materials); object.g.position.set(-1.22, .1, 0); group.add(object.g);
     return { group, object, material, on: index === 0 ? 1 : 0 };
   });
@@ -181,11 +195,13 @@ export async function createLearningScene({ demo, toggle, steps, onFallback }) {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ color: 0x0d3037, opacity: .24 }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -.73; ground.receiveShadow = true; scene.add(ground);
 
+  look.register(scene); look.veil(scene);
+
   const pointer = trackPointer(demo.closest('section') ?? demo, () => stage.request());
   const measure = () => { shift = getComputedStyle(map).position === 'absolute' ? map.offsetWidth + 18 : 0; };
   stage.onResize((width, height) => { size = [width, height]; measure(); });
 
-  function draw(dt) {
+  function draw(dt, _, optics) {
     const still = reducedMotion.matches;
     if (still) { open = targetOpen; arrival = 1; view.yaw = view.pitch = 0; }
     else {
@@ -204,7 +220,7 @@ export async function createLearningScene({ demo, toggle, steps, onFallback }) {
       const visible = i === 0 ? 1 : smooth(open * 2.4 - .35);
       card.object.g.scale.setScalar(Math.max(.001, visible)); card.object.g.visible = visible > .01;
       card.object.animate(clock, on * (still ? 0 : 1));
-      card.material.color.copy(dim).lerp(bright, on); card.material.emissiveIntensity = .16 + .2 * on;
+      card.material.color.copy(dim).lerp(bright, on); card.material.emissiveIntensity = .07 + .12 * on;
     });
     const active = cards[selected].group.position;
     accent.position.lerp(new THREE.Vector3(active.x - .4, active.y + 1.05, active.z + 1.3), still ? 1 : 1 - Math.exp(-6 * dt)); accent.intensity = 6 * open;
@@ -217,6 +233,9 @@ export async function createLearningScene({ demo, toggle, steps, onFallback }) {
     const tall = Math.max(6.1 + 3.9 * spread, (6.5 - .4 * spread) / usable), distance = tall / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const elevation = .6 - spread * .2 + view.pitch, heading = .1, target = .45 + spread * 2.85;
     camera.position.set(Math.sin(heading) * Math.cos(elevation) * distance, target + Math.sin(elevation) * distance, Math.cos(heading) * Math.cos(elevation) * distance);
+    look.moveLamp({ x: 0, y: target, z: 0 });
+    // Le point suit l'étape choisie ; le reste de la pile s'estompe à peine.
+    if (optics) { optics.focus(camera.position.distanceTo(focus.set(-.6, active.y + .35, active.z + .7).applyAxisAngle(UP, assembly.rotation.y))); optics.setAperture(9 + 7 * open); }
     camera.lookAt(0, target, 0); camera.aspect = aspect; camera.setViewOffset(width, height, offset / 2, 0, width, height);
     return !still;
   }

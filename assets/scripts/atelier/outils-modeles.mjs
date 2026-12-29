@@ -9,10 +9,17 @@ const tint = value => new THREE.Color(value);
 const at = (value, t) => typeof value === 'function' ? value(t) : value;
 
 /* ---------- Matières ---------- */
-const skin = ({ color = 0xffffff, rough = .34, metal = 0, coat = 1, painted = false, glow = 0 } = {}) => new THREE.MeshPhysicalMaterial({
-  color, roughness: rough, metalness: metal, clearcoat: coat, clearcoatRoughness: .12, vertexColors: painted,
+let look = null;
+/** Réglages optiques du plateau de prise de vue, à fournir avant de modeler. */
+export const useLook = value => { look = value; };
+const skin = ({ color = 0xffffff, rough = .34, metal = 0, coat = 1, veil = .06, painted = false, glow = 0, ...surface } = {}) => look.real(new THREE.MeshPhysicalMaterial({
+  color, roughness: rough, metalness: metal, clearcoat: coat, clearcoatRoughness: veil, vertexColors: painted,
   emissive: glow ? color : 0x000000, emissiveIntensity: glow
-});
+}), { scale: 1.2, lift: .003, rough: .3, stain: .05, wear: .5, coat: .7, smudge: .1, ...surface });
+/* Finitions : chaque emblème a sa propre matière. */
+const jade = { scale: .8, lift: .004, stain: .22, wear: .35 }, vinyl = { finish: 'grain', scale: 3.4, lift: .0022, coat: .3 };
+const clay = { finish: 'grain', scale: .8, lift: .012, stain: .16, rough: .2, displace: true };
+const brushed = { finish: 'brushed', scale: 1.3, lift: .0032, rough: .35, stain: .06, coat: 0 }, anodised = { finish: 'grain', scale: 4.5, lift: .0011, rough: .22, coat: .2 };
 const mesh = (geometry, material) => { const object = new THREE.Mesh(geometry, material); object.castShadow = object.receiveShadow = true; return object; };
 const group = (...items) => { const object = new THREE.Group(); object.add(...items.flat()); return object; };
 
@@ -206,18 +213,18 @@ export const models = {
     for (let i = 1; i <= 26; i++) { const a = -Math.PI * 1.06 * i / 26; path.push(v(x - r + Math.cos(a) * r, y + Math.sin(a) * r)); }
     const last = path.at(-1); for (let i = 1; i <= 6; i++) path.push(v(last.x - .02 * i, last.y + .055 * i));
     path.forEach((p, i) => { const t = i / (path.length - 1); p.z = .13 * Math.sin(clamp01(t / .42) * Math.PI * 1.5 - Math.PI / 2) * (t < .42 ? 1 : 0) + (t >= .42 ? -.13 * Math.pow((t - .42) / .58, 2) * 1.1 : 0); });
-    const geometry = sweep(path, { width: .285, thick: .17, round: .85 }), material = skin({ color: 0x0c7a53, rough: .3 });
+    const geometry = sweep(path, { width: .285, thick: .17, round: .85 }), material = skin({ color: 0x0b7a52, rough: .26, ...jade, scatter: { depth: [.04, .18, .1], force: .55, wrap: .35 } });
     return group(Array.from({ length: 6 }, (_, i) => { const item = mesh(geometry, material); item.rotation.z = i * TAU / 6; return item; }));
   },
   /** Soleil d'argile : douze rayons irréguliers. */
   claude() {
     const rays = [[0, .98], [.55, .9], [1.05, .97], [1.5, .86], [2.08, .99], [2.62, .9], [3.1, .98], [3.68, .9], [4.18, .97], [4.72, .92], [5.22, .99], [5.78, .88]];
-    const material = skin({ color: 0xd9683f, rough: .55, coat: .35 });
+    const material = skin({ color: 0xc8653f, rough: .66, coat: .12, veil: .4, ...clay, scatter: { depth: [.22, .09, .05], force: .42, wrap: .4 } });
     return group(rays.map(([a, l], i) => {
       const bend = (i % 2 ? 1 : -1) * .05, c = Math.cos(a), s = Math.sin(a);
-      const path = curve([v(0, 0), v(c * l * .5 - s * bend, s * l * .5 + c * bend, .02), v(c * (l - .07), s * (l - .07), 0)], 18);
+      const path = curve([v(0, 0), v(c * l * .5 - s * bend, s * l * .5 + c * bend, .02), v(c * (l - .07), s * (l - .07), 0)], lowPower ? 22 : 40);
       return mesh(sweep(path, { width: t => .125 + .075 * t, thick: t => .3 - .09 * t, round: 1 }), material);
-    }), mesh(new THREE.SphereGeometry(.27, 32, 20).scale(1, 1, .62), material));
+    }), mesh(new THREE.SphereGeometry(.27, 48, 32).scale(1, 1, .62), material));
   },
   /** Étincelle à quatre branches, dégradé peint dans la masse. */
   gemini() {
@@ -232,11 +239,11 @@ export const models = {
     const cache = Array.from({ length: 256 }, (_, i) => radius(i / 256 * TAU));
     const geometry = cushion(a => cache[Math.round(a / TAU * 256) % 256], rho => .3 * Math.pow(Math.max(0, 1 - rho * rho), .62), 30, 256);
     paint(geometry, spots([[0, .9, 0x3b7bff], [0, .35, 0x4a86ff], [-.9, 0, 0x34a853, .5], [-.45, 0, 0xfbbc04, .45], [0, -.9, 0x9b72ff], [0, -.4, 0x7a5cf5], [.9, 0, 0xea4335, .5], [.4, .02, 0xd96570, .6], [0, 0, 0x6f7bff, 1.2]]));
-    return group(mesh(geometry, skin({ painted: true, rough: .22 })));
+    return group(mesh(geometry, skin({ painted: true, rough: .2, scale: .7, scatter: { depth: [.2, .2, .24], force: .8, wrap: .4 } })));
   },
   /** Treillis plié, d'après la construction du signe d'origine. */
   perplexity() {
-    const n = (x, y) => [(x - 12) / 12.4, (12 - y) / 12.4], material = skin({ color: 0x1f8a93, rough: .26, metal: .35 });
+    const n = (x, y) => [(x - 12) / 12.4, (12 - y) / 12.4], material = skin({ color: 0x2b97a1, rough: .32, metal: .9, coat: 0, ...brushed });
     const line = (x1, y1, x2, y2, z = 0) => mesh(sweep(bar(...n(x1, y1), ...n(x2, y2), z), { width: .125, thick: .2, round: .45 }), material);
     return group(line(12, .7, 12, 23.3, .02),
       [1, -1].flatMap(s => { const m = x => 12 + (x - 12) * s; return [
@@ -259,38 +266,38 @@ export const models = {
       const fin = Math.min(near(p.x, p.y, p.z), far(p.x, p.y, p.z)), under = smooth((p.x * .62 - p.y - .1) * 9 + .5) * smooth((p.x + .16) * 4) * smooth((fin - .015) * 40);
       return out.copy(back).lerp(deep, smooth(.5 - p.y * .7) * .55).lerp(belly, under);
     });
-    const drop = skin({ color: 0x8fc4ff, rough: .12 }), eye = skin({ color: 0x0c1230, rough: .1 });
+    const drop = skin({ color: 0x8fc4ff, rough: .12, scatter: { depth: [.1, .2, .4], force: .9, wrap: .5 } }), eye = skin({ color: 0x0c1230, rough: .1 });
     const spray = (points, w) => mesh(sweep(curve(points, 16), { width: t => .03 + w * t, thick: t => .03 + w * t }), drop);
     const pupil = mesh(new THREE.SphereGeometry(.045, 20, 14), eye); pupil.position.set(.5, .22, .315);
-    return group(mesh(geometry, skin({ painted: true, rough: .3 })), pupil, spray([v(.3, .42), v(.3, .58), v(.42, .7), v(.56, .7)], .09), spray([v(.26, .42), v(.24, .6), v(.12, .68), v(.0, .64)], .07));
+    return group(mesh(geometry, skin({ painted: true, rough: .36, coat: .55, veil: .16, ...vinyl, scatter: { depth: [.08, .11, .22], force: .75, wrap: .35 } })), pupil, spray([v(.3, .42), v(.3, .58), v(.42, .7), v(.56, .7)], .09), spray([v(.26, .42), v(.24, .6), v(.12, .68), v(.0, .64)], .07));
   },
   /** G en rubans superposés, du violet profond au lilas. */
   gamma() {
-    const colors = [0xb06cf0, 0x9550df, 0x7a38c8, 0x6229ab];
+    const colors = [0xa259e6, 0x8544d2, 0x6c30b8, 0x54219a];
     return group(colors.map((color, i) => {
       const r = .7, start = .62 + i * .16, path = [], top = v(.72, .56);
       if (!i) path.push(top, v(.45, .6));
       for (let k = 0; k <= 40; k++) { const from = i ? start : 1.15, to = i ? TAU - .3 : TAU - .28, a = from + (to - from) * k / 40; path.push(v(Math.cos(a) * r, Math.sin(a) * r)); }
       if (!i) path.push(v(.7, -.02), v(.6, .1), v(.36, .1), v(.06, .1));
-      const item = mesh(sweep(curve(path, 70), { width: .31, thick: .13, round: .7 }), skin({ color, rough: .28 }));
+      const item = mesh(sweep(curve(path, 70), { width: .31, thick: .13, round: .7 }), skin({ color, rough: .3, ...jade, scatter: { depth: [.14, .05, .18], force: .4, wrap: .35 } }));
       item.position.set(-.02 - i * .025, i * .05, .17 - i * .125); item.scale.setScalar(1 + i * .035); return item;
     }));
   },
   /** Tuile laquée noire, étincelle ajourée et lumière bleue au revers. */
   genspark() {
     const tile = roundedRect(1.62, 1.62, .42); tile.holes.push(star(.56, .1, THREE.Path));
-    const black = skin({ color: 0x20232c, rough: .22 }), blue = skin({ color: 0x2f7dff, rough: .3, glow: .55 });
+    const black = skin({ color: 0x16181f, rough: .3, scale: .7, smudge: .22 }), blue = skin({ color: 0x2f7dff, rough: .3, glow: .4, scatter: { depth: [.05, .16, .4], force: 1.2, wrap: .5 } });
     const rib = sweep(curve([v(0, .55, 0), v(.16, .66, .01), v(.42, .6, .02), v(.6, .4, .01), v(.69, .02, 0)], 36), { width: t => .015 + .16 * Math.sin(t * Math.PI) ** .8, thick: t => .02 + .12 * Math.sin(t * Math.PI), round: 1 });
     const back = mesh(plate(roundedRect(1.66, 1.66, .44), .1, { bevel: .03 }), blue); back.position.z = -.17;
-    const spark = mesh(plate(star(.6, .12), .06, { bevel: .015 }), skin({ color: 0xffffff, rough: .4, glow: .5 })); spark.position.z = -.1;
+    const spark = mesh(plate(star(.6, .12), .06, { bevel: .015 }), skin({ color: 0xe9f1ff, rough: .3, glow: .1, scatter: { depth: [.3, .34, .4], force: .25, wrap: .5 } })); spark.position.z = -.1;
     return group(mesh(plate(tile, .3, { bevel: .06, segments: 5 }), black), back, spark, Array.from({ length: 4 }, (_, i) => { const item = mesh(rib, black); item.position.z = .15; const turn = group(item); turn.rotation.z = i * TAU / 4; return turn; }));
   },
   /** Deux branches croisées tenues par un montant plié. */
   vscode() {
     const s = (points, r) => polygon(points.map(([x, y]) => [(x - 822) / 132, (866 - y) / 132]), r);
-    const slab = mesh(plate(s([[884, 748], [948, 779], [948, 953], [884, 984]], [.06, .16, .16, .06]), .4, { bevel: .05, segments: 4 }), skin({ color: 0x35a7f5, rough: .24 }));
-    const front = mesh(plate(s([[735, 797], [698, 828], [876, 978], [896, 966], [896, 925]], [.1, .12, .1, .05, .05]), .2, { bevel: .045, segments: 4 }), skin({ color: 0x0f86dd, rough: .26 }));
-    const rear = mesh(plate(s([[698, 903], [735, 938], [896, 806], [896, 766], [876, 754]], [.12, .1, .05, .05, .1]), .2, { bevel: .045, segments: 4 }), skin({ color: 0x0a5fb4, rough: .3 }));
+    const slab = mesh(plate(s([[884, 748], [948, 779], [948, 953], [884, 984]], [.06, .16, .16, .06]), .4, { bevel: .05, segments: 4 }), skin({ color: 0x35a7f5, rough: .3, metal: .55, coat: .35, ...anodised }));
+    const front = mesh(plate(s([[735, 797], [698, 828], [876, 978], [896, 966], [896, 925]], [.1, .12, .1, .05, .05]), .2, { bevel: .045, segments: 4 }), skin({ color: 0x0f86dd, rough: .3, metal: .55, coat: .35, ...anodised }));
+    const rear = mesh(plate(s([[698, 903], [735, 938], [896, 806], [896, 766], [876, 754]], [.12, .1, .05, .05, .1]), .2, { bevel: .045, segments: 4 }), skin({ color: 0x0a5fb4, rough: .32, metal: .55, coat: .35, ...anodised }));
     front.position.z = .07; rear.position.z = -.09;
     return group(slab, front, rear);
   },
@@ -299,7 +306,7 @@ export const models = {
     const path = Array.from({ length: 81 }, (_, i) => { const x = (i / 40 - 1) * .88; return v(x, 1.42 * Math.exp(-(x * x) / .3) - .78); });
     const geometry = sweep(path, { width: t => .3 + .12 * Math.sin(t * Math.PI) ** 2, thick: t => .26 + .1 * Math.sin(t * Math.PI) });
     paint(geometry, spots([[-.9, -.7, 0x2f7bff, 1.4], [.9, -.7, 0x2f7bff, 1.4], [-.5, -.1, 0x23a9c9], [.52, -.1, 0x6a5cf0], [-.36, .42, 0x3cc45e], [-.12, .85, 0xffc51f], [.16, .8, 0xff7a29], [.4, .38, 0xf0405a], [0, .4, 0x9a6be8, .8]]));
-    return group(mesh(geometry, skin({ painted: true, rough: .2 })));
+    return group(mesh(geometry, skin({ painted: true, rough: .16, scale: .8, scatter: { depth: [.26, .26, .28], force: .9, wrap: .45 } })));
   },
   /** Pieuvre-chat : tête, visage en creux clair, tentacules enroulés. */
   async github() {
@@ -316,28 +323,28 @@ export const models = {
       for (const arm of arms) d = blend(d, arm(x, y, z), .06);
       return d;
     };
-    const geometry = await sculpt(distance, { min: [-1.08, -1.08, -.58], max: [1.0, 1.06, .62], step: .026, soften: 1.2 }), face = mesh(new THREE.SphereGeometry(1, 48, 32).scale(.53, .33, .3), skin({ color: 0xa9b6c8, rough: .4 }));
+    const geometry = await sculpt(distance, { min: [-1.08, -1.08, -.58], max: [1.0, 1.06, .62], step: .026, soften: 1.2 }), face = mesh(new THREE.SphereGeometry(1, 48, 32).scale(.53, .33, .3), skin({ color: 0xa9b6c8, rough: .42, coat: .5, veil: .2, ...vinyl, scatter: { depth: [.3, .24, .22], force: .3, wrap: .5 } }));
     face.position.set(0, .2, .225);
-    const white = skin({ color: 0xffffff, rough: .12, glow: .12 }), eyes = [-.24, .24].map(x => { const eye = mesh(new THREE.SphereGeometry(1, 28, 20).scale(.085, .15, .06), white); eye.position.set(x, .2, .48); return eye; });
-    return group(mesh(geometry, skin({ color: 0x353c4a, rough: .32 })), face, eyes);
+    const white = skin({ color: 0xffffff, rough: .1, glow: .06 }), eyes = [-.24, .24].map(x => { const eye = mesh(new THREE.SphereGeometry(1, 28, 20).scale(.085, .15, .06), white); eye.position.set(x, .2, .48); return eye; });
+    return group(mesh(geometry, skin({ color: 0x343b49, rough: .4, coat: .5, veil: .18, ...vinyl, scatter: { depth: [.05, .06, .09], force: .5, wrap: .3 } })), face, eyes);
   },
   /** Prisme noir poli, large anglage. */
   vercel() {
     const shape = polygon([[0, .88], [1, -.82], [-1, -.82]], .07);
-    const base = mesh(facet(shape, [0, -.24], [[.95, -.2], [1, -.15], [1, -.02], [.97, .02], [.7, .17], [.665, .18]]), skin({ color: 0x2b303b, rough: .2, metal: .3 }));
+    const base = mesh(facet(shape, [0, -.24], [[.95, -.2], [1, -.15], [1, -.02], [.97, .02], [.7, .17], [.665, .18]]), skin({ color: 0x5a6478, rough: .3, metal: .6, coat: .8, scale: .6, lift: .002, smudge: .14 }));
     return group(base);
   },
   /** Losange taillé, réseau de liaisons en relief. */
   netlify() {
-    const gem = mesh(plate(polygon([[0, .97], [.97, 0], [0, -.97], [-.97, 0]], .1), .32, { bevel: .1, segments: 4 }), skin({ color: 0x058f86, rough: .22, metal: .2 }));
-    const light = skin({ color: 0xa9f7d3, rough: .3 }), hub = [-.1, 0], ends = [[-.46, .42], [.36, .52], [.72, .05], [.28, -.6], [-.42, -.4], [-.72, -.1]];
+    const gem = mesh(plate(polygon([[0, .97], [.97, 0], [0, -.97], [-.97, 0]], .1), .32, { bevel: .1, segments: 4 }), skin({ color: 0x058f86, rough: .26, metal: .25, ...jade }));
+    const light = skin({ color: 0x93e6c0, rough: .28, scatter: { depth: [.1, .24, .18], force: .25, wrap: .5 } }), hub = [-.1, 0], ends = [[-.46, .42], [.36, .52], [.72, .05], [.28, -.6], [-.42, -.4], [-.72, -.1]];
     const node = mesh(new THREE.SphereGeometry(.13, 28, 18).scale(1, 1, .7), light); node.position.set(...hub, .17);
     return group(gem, node, ends.map(([x, y]) => mesh(sweep(bar(...hub, x, y, .17), { width: .115, thick: .13, round: .8 }), light)));
   },
   /** Éclair en deux lames, l'une devant l'autre. */
   supabase() {
     const blade = points => plate(polygon(points.map(([x, y]) => [(x - 12) / 12.2, (12 - y) / 12.2]), [.12, .2, .2, .06]), .22, { bevel: .035, segments: 4 });
-    const light = mesh(blade([[12.9, -.4], [.9, 14.7], [12.4, 14.7], [12.9, 13.6]]), skin({ color: 0x3ecf8e, rough: .24 })), dark = mesh(blade([[11.1, 24.4], [23.1, 9.3], [11.6, 9.3], [11.1, 10.4]]), skin({ color: 0x128a5a, rough: .28 }));
+    const light = mesh(blade([[12.9, -.4], [.9, 14.7], [12.4, 14.7], [12.9, 13.6]]), skin({ color: 0x35bd80, rough: .22, ...jade, scatter: { depth: [.07, .22, .14], force: .4, wrap: .4 } })), dark = mesh(blade([[11.1, 24.4], [23.1, 9.3], [11.6, 9.3], [11.1, 10.4]]), skin({ color: 0x128a5a, rough: .3, ...jade, scatter: { depth: [.05, .24, .13], force: .8, wrap: .35 } }));
     light.position.z = .11; dark.position.z = -.11;
     return group(light, dark);
   }

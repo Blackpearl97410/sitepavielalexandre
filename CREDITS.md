@@ -119,4 +119,5 @@ L’avatar `assets/images/avatar-hermes.png` est une caricature BD d’Alexandre
 - [Three.js](https://threejs.org) 0.187.0, licence MIT (`assets/vendor/three/LICENSE.txt`).
 - [GSAP](https://gsap.com) 3.15.1 et ScrollTrigger, licence standard gratuite GreenSock (https://gsap.com/standard-license).
 - Contours des lettres de la signature : police Gabarito, licence SIL OFL (`assets/fonts/gabarito-OFL.txt`).
-- Mouvement horloger, objets de la vue éclatée, textures et éclairages : modélisés pour ce site, sans modèle tiers.
+- Mouvement horloger, objets de la vue éclatée, cartons des offres, téléphone, matières, optique et éclairages : réalisés pour ce site, sans modèle tiers.
+- Courbe de développement des images : Khronos PBR Neutral, réécrite avec son inverse pour conserver les couleurs du portrait.
