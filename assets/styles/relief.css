@@ -47,6 +47,15 @@
 .workshop-video video { box-shadow: 0 2px 4px #1118201f, 0 22px 34px -14px #0f2a3852, 0 54px 80px -36px #0f2a3873; }
 #capabilities .service__media { box-shadow: 0 1px 0 #ffffffb3 inset, 0 18px 28px -14px #0f2a384d, 0 40px 60px -34px #0f2a3866; }
 
+/* Boîte à outils : emblèmes modelés, fond transparent et ombre portée sur la page. */
+#outils .tool-sketch { width: 100%; }
+#outils .tool-sketch__drawing[data-tool] { position: relative; width: 100%; display: grid; place-items: center; padding: 0; overflow: visible; animation: none; }
+#outils .tool-sketch__drawing[data-tool]::before { content: ''; position: absolute; left: 22%; right: 22%; bottom: -1%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, #0f2a3857, #0f2a3821 58%, transparent); filter: blur(3px); }
+#outils .tool-sketch__drawing[data-tool] > * { position: absolute; left: 50%; top: 50%; width: 200px; height: 200px; max-width: none; margin: -100px 0 0 -100px; object-fit: contain; }
+#outils .tool-sketch__relief { pointer-events: none; }
+#outils .tool-sketch__drawing.has-relief > img { opacity: 0; }
+#outils .tool-sketch:hover .tool-sketch__drawing[data-tool] > img { transform: none; }
+
 /* Signature : les lettres modelées remplacent le tracé HTML, qui reste lisible par les lecteurs d'écran. */
 .signature__letters { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
 .signature.has-letters #signature-name > span { color: transparent; }
@@ -66,6 +75,7 @@
   #footer .signature.has-letters .footer__aperture > .footer__img { filter: drop-shadow(14px -10px 16px #0c2b3352); }
 }
 @media (max-width: 699px) {
+  #outils .tool-sketch__drawing[data-tool] > * { width: 160px; height: 160px; margin: -80px 0 0 -80px; }
   .phone-demo { --phone-turn: -8deg; overflow-x: clip; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -73,7 +83,8 @@
   .tempo-orb.has-movement .tempo-orb__movement, .signature.has-letters .signature__letters { animation: none; }
 }
 @media (forced-colors: active) {
-  .tempo-orb__movement, .signature__letters { display: none; }
+  .tempo-orb__movement, .signature__letters, .tool-sketch__relief { display: none; }
+  #outils .tool-sketch__drawing.has-relief > img { opacity: 1; }
   .signature.has-letters #signature-name > span { color: CanvasText; }
   .tempo-orb.has-movement .tempo-orb__portrait { opacity: 1; }
 }

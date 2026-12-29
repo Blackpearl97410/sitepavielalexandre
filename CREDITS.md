@@ -76,6 +76,8 @@ Inspiration visuelle : [Great UI Mobile Mockup, Saurabh Sharma](https://21st.dev
 
 Les treize illustrations sous `assets/images/outils-bd/` ont été créées avec l’outil intégré image_gen à la demande d’Alexandre, dans un style de bande dessinée pour adultes au crayon colorisé. Les PNG sources, prompts et références sont conservés dans `../Assets_Source/Outils_BD/`. Les anciens logos web ont été remplacés et conservés hors du site dans ce même dossier de sources.
 
+Depuis le 29/12/2026, la page affiche à la place treize emblèmes en 3D modelés par le code (`assets/scripts/atelier/outils-modeles.mjs`), sans fichier 3D ni logo téléchargé. Les images transparentes de `assets/images/outils-3d/` sont des rendus de ces mêmes modèles ; elles servent de secours. Les noms et emblèmes restent la propriété de leurs éditeurs et désignent seulement les outils utilisés.
+
 ## Scène de signature et portrait détouré (25/11/2026)
 
 Inspiration : [Portfolio Hero / Elias, Clevision](https://21st.dev/@clevision/components/elias-author-hero). Adaptation originale en HTML/CSS/JS, sans import du composant React. Le portrait transparent `assets/images/portrait-alexandre-paviel-detoure.webp` est une édition générée avec image_gen à partir de la photographie fournie par Alexandre. PNG source et prompt : `../Assets_Source/Portrait_Signature/`.

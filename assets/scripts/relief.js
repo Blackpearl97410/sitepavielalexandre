@@ -36,6 +36,18 @@
     loader.observe(nameScene);
   }
 
+  /* Les emblèmes de la boîte à outils s'animent quand le bandeau approche. */
+  const tools = document.getElementById('outils');
+  if (tools && canRender && !navigator.connection?.saveData) {
+    const loader = new IntersectionObserver(async entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      loader.disconnect();
+      try { (await import('./atelier/outils.mjs')).createTools(tools); }
+      catch (error) { console.warn('Emblèmes 3D indisponibles, images conservées.', error); }
+    }, { rootMargin: '700px' });
+    loader.observe(tools);
+  }
+
   if (!gsap || !ScrollTrigger) return;
   gsap.registerPlugin(ScrollTrigger);
   const media = gsap.matchMedia();
