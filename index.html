@@ -249,6 +249,12 @@
 </script>
 <link rel="preload" href="assets/fonts/gabarito-QGYtz_0dZAGKJJ4t3HtoW4U.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/onest-gNMKW3F-SZuj7xmf-HY.woff2" as="font" type="font/woff2" crossorigin>
+<script data-local-part="scene-preload">
+/* La scène d'accueil se télécharge avec la page, sauf si l'appareil ne l'affichera pas. */
+if (location.protocol !== 'file:' && 'WebGL2RenderingContext' in window && !navigator.connection?.saveData)
+ for (const file of ['vendor/three/three.min.mjs', 'scripts/atelier/mouvement.mjs', 'scripts/atelier/studio.mjs', 'scripts/atelier/horlogerie.mjs', 'scripts/atelier/matieres.mjs', 'scripts/atelier/optique.mjs'])
+  document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: 'assets/' + file }));
+</script>
 <link rel="stylesheet" href="assets/styles/fonts.css">
 <link rel="stylesheet" href="assets/styles/privacy.css?v=responsive-1">
 <script src="assets/scripts/privacy.js?v=compact-20261126-2" defer></script>
@@ -1022,6 +1028,19 @@ body { background: var(--halden-paper); color: var(--halden-ink); }
  .reviews__grid, .reviews__context-grid { grid-template-columns: 1fr; }
  .reviews__reader > summary { margin-top: 20px; }
 }
+/* Smartphone : un avis par écran, à balayer, au lieu d'une longue colonne. */
+@media (max-width: 599px) {
+ .reviews__toolbar { margin-top: 22px; }
+ .reviews__reader[open] > summary { display: none; }
+ .reviews__toolbar .m-text-6::after { content: ' · faites glisser'; }
+ .reviews__grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(84%, 340px); gap: 12px; margin: 16px calc(-1 * var(--space-1)) 0; padding: 2px var(--space-1) 14px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--space-1); scrollbar-width: none; }
+ .reviews__grid::-webkit-scrollbar { display: none; }
+ .reviews__grid .review-card { display: flex; flex-direction: column; margin: 0; padding: 18px; scroll-snap-align: start; }
+ .reviews__grid .review-card__person { gap: 12px; margin-bottom: 14px; }
+ .reviews__grid .review-card__person img { width: 44px; height: 44px; }
+ .reviews__grid blockquote { font-size: 15px; line-height: 1.5; }
+ .reviews__grid .review-card__date { margin-top: auto; padding-top: 14px; }
+}
 @media (prefers-reduced-motion: reduce) {
  .reviews__stage, .reviews__pause { display: none; }
  .reviews__track { animation: none; }
@@ -1376,7 +1395,7 @@ main > section { scroll-margin-top: calc(var(--header-height) + 16px); }
 <script src="assets/scripts/tools-rail.js?v=20261126-touch-3" defer></script>
 <link rel="stylesheet" href="assets/styles/tempo.css?v=hermes-sans-bandeau">
 <script type="module" src="assets/scripts/tempo.js?v=hermes-discret"></script>
-<link rel="stylesheet" href="assets/styles/relief.css?v=atelier-3">
+<link rel="stylesheet" href="assets/styles/relief.css?v=atelier-4">
 <link rel="stylesheet" href="assets/styles/responsive.css?v=1">
 <script src="assets/scripts/relief.js?v=atelier-3" defer></script>
 <script data-8b-part="motion-gate">
@@ -2073,7 +2092,7 @@ addEventListener('load', scan);
 document.addEventListener('animationstart', scan, true);
 })();
 </script>
-<script data-8b-part="scene-script:hero" type="module" src="assets/scripts/tempo-orb.mjs?v=atelier-3"></script>
+<script data-8b-part="scene-script:hero" type="module" src="assets/scripts/tempo-orb.mjs?v=atelier-4"></script>
 <script data-8b-part="scene-script:work" src="assets/scripts/offers-scroll.js?v=atelier-1" defer></script>
 <script data-8b-part="scene-script:again">
 motionKit.scene('again', () => {

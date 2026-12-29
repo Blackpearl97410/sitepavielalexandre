@@ -1,14 +1,17 @@
 /* Relief : scènes WebGL, cartes en vraie perspective et entrées en profondeur. */
 .tempo-orb__movement { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.tempo-orb.has-movement { background: radial-gradient(ellipse at 74% 40%, #1c4a47, #0d2529 42%, #071318 76%); }
-.tempo-orb.has-movement .tempo-orb__movement { animation: atelier-lights 1.6s ease-out both; }
-.tempo-orb.has-movement .tempo-orb__dial, .tempo-orb.has-movement .tempo-orb__canvas { visibility: hidden; }
+/* Dès le premier affichage, le fond est celui de la scène 3D. L'orbe 2D (is-orbit) ne sert que de secours. */
+.tempo-orb:not(.is-orbit) { background: radial-gradient(ellipse at 74% 40%, #1c4a47, #0d2529 42%, #071318 76%); }
+.tempo-orb.has-movement .tempo-orb__movement { animation: atelier-lights .7s ease-out both; }
+.tempo-orb:not(.is-orbit) .tempo-orb__dial, .tempo-orb:not(.is-orbit) .tempo-orb__canvas { visibility: hidden; }
 /* Le portrait HTML reste dans la page pour les lecteurs d'écran ; la scène dessine le même. */
-.tempo-orb.has-movement .tempo-orb__portrait { opacity: 0; }
+/* Connexion lente : le portrait seul se montre après trois secondes, puis cède la place à la scène. */
+.tempo-orb:not(.is-orbit) .tempo-orb__portrait { animation: atelier-lights .6s 3s ease-out backwards; }
+.tempo-orb.has-movement .tempo-orb__portrait { opacity: 0; animation: none; transition: opacity .5s; }
 @keyframes atelier-lights { from { opacity: 0; } }
-.tempo-orb.has-movement::after { background: linear-gradient(90deg, #071318f5 0%, #071318d6 24%, #0713186b 37%, transparent 48%), linear-gradient(0deg, #071318f2, #07131870 10%, transparent 26%); }
+.tempo-orb:not(.is-orbit)::after { background: linear-gradient(90deg, #071318f5 0%, #071318d6 24%, #0713186b 37%, transparent 48%), linear-gradient(0deg, #071318f2, #07131870 10%, transparent 26%); }
 @media (max-width: 899px) {
-  .tempo-orb.has-movement::after { background: linear-gradient(180deg, #071318f2 8%, #071318cc 36%, #07131855 54%, transparent 70%, #071318d9 100%); }
+  .tempo-orb:not(.is-orbit)::after { background: linear-gradient(180deg, #071318f2 8%, #071318cc 36%, #07131855 54%, transparent 70%, #071318d9 100%); }
 }
 
 /* Commande de la vue éclatée : lisible même devant le présentoir. */
@@ -103,4 +106,5 @@
   #outils .tool-sketch__drawing.has-relief > img { opacity: 1; }
   .signature.has-letters #signature-name > span { color: CanvasText; }
   .tempo-orb.has-movement .tempo-orb__portrait { opacity: 1; }
+  .tempo-orb:not(.is-orbit) .tempo-orb__portrait { animation: none; }
 }

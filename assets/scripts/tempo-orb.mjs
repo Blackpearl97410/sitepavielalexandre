@@ -8,6 +8,8 @@ if (context) startOrbit();
 
 function startOrbit() {
   let movement = null;
+  // L'orbe 2D n'apparaît que si la scène 3D est impossible : jamais pendant son chargement.
+  let orbit = false;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const options = { orbitN: 14, ghostN: 56, ghostR: .85, ghostA: .49, particles: 3, partR: 1.2, partRDepth: 1 };
   let side = 1;
@@ -42,7 +44,7 @@ function startOrbit() {
   function sync() {
     cancelAnimationFrame(frame);
     pause.hidden = reducedMotion.matches;
-    if (!movement && onScreen && !document.hidden && !paused && !reducedMotion.matches) {
+    if (orbit && onScreen && !document.hidden && !paused && !reducedMotion.matches) {
       last = performance.now();
       frame = requestAnimationFrame(tick);
     }
@@ -53,7 +55,7 @@ function startOrbit() {
     const scale = Math.min(2, devicePixelRatio || 1, 1800 / side);
     canvas.width = canvas.height = Math.round(side * scale);
     context.setTransform(scale, 0, 0, scale, 0, 0);
-    if (!document.hidden) draw();
+    if (orbit && !document.hidden) draw();
   }
 
   pause.addEventListener('click', () => {
@@ -75,17 +77,23 @@ function startOrbit() {
   resize();
   sync();
 
-  // Le mouvement mécanique prend le relais une fois la page affichée ; l'orbe 2D reste le secours.
+  function setOrbit(value) {
+    orbit = value; canvas.closest('.tempo-orb').classList.toggle('is-orbit', value);
+    if (value) draw();
+    sync();
+  }
+
+  // Le mouvement mécanique démarre dès que possible ; l'orbe 2D reste le secours.
   const upgrade = async () => {
-    if (location.protocol === 'file:' || !('WebGL2RenderingContext' in window) || navigator.connection?.saveData) return;
+    if (location.protocol === 'file:' || !('WebGL2RenderingContext' in window) || navigator.connection?.saveData) { setOrbit(true); return; }
     const figure = canvas.closest('.tempo-orb');
     try {
       const { createMovement } = await import('./atelier/mouvement.mjs');
       movement = await createMovement({
         figure,
-        onLost() { movement = null; figure.classList.remove('has-movement'); sync(); }
+        onLost() { movement = null; figure.classList.remove('has-movement'); setOrbit(true); }
       });
-      if (!movement) return;
+      if (!movement) { setOrbit(true); return; }
       movement.pause(paused);
       figure.classList.add('has-movement');
       sync();
@@ -104,9 +112,8 @@ function startOrbit() {
       movement = null;
       figure.classList.remove('has-movement');
       figure.querySelector('.tempo-orb__movement')?.remove();
+      setOrbit(true);
     }
   };
-  const later = window.requestIdleCallback ?? (callback => setTimeout(callback, 200));
-  if (document.readyState === 'complete') later(upgrade);
-  else addEventListener('load', () => later(upgrade), { once: true });
+  upgrade();
 }
