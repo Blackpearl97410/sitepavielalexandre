@@ -250,8 +250,20 @@
 <link rel="preload" href="assets/fonts/gabarito-QGYtz_0dZAGKJJ4t3HtoW4U.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/onest-gNMKW3F-SZuj7xmf-HY.woff2" as="font" type="font/woff2" crossorigin>
 <script data-local-part="scene-preload">
+/* La 3D demande une carte graphique : calculée par le processeur, elle bloquerait la page plusieurs secondes. */
+window.can3D = (() => {
+ if (location.protocol === 'file:' || !('WebGL2RenderingContext' in window)) return false;
+ try {
+  const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+  if (!gl) return false;
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+ } catch { return false; }
+})();
 /* La scène d'accueil se télécharge avec la page, sauf si l'appareil ne l'affichera pas. */
-if (location.protocol !== 'file:' && 'WebGL2RenderingContext' in window && !navigator.connection?.saveData)
+if (window.can3D && !navigator.connection?.saveData)
  for (const file of ['vendor/three/three.min.mjs', 'scripts/atelier/mouvement.mjs', 'scripts/atelier/studio.mjs', 'scripts/atelier/horlogerie.mjs', 'scripts/atelier/matieres.mjs', 'scripts/atelier/optique.mjs'])
   document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: 'assets/' + file }));
 </script>
@@ -1330,7 +1342,7 @@ main > section { scroll-margin-top: calc(var(--header-height) + 16px); }
 <link rel="stylesheet" href="assets/styles/offers-scroll.css?v=zoom-1">
 <script src="assets/vendor/gsap/gsap.min.js" defer></script>
 <script src="assets/vendor/gsap/ScrollTrigger.min.js" defer></script>
-<script src="assets/scripts/learning-scene.js?v=face-20261230" defer></script>
+<script src="assets/scripts/learning-scene.js?v=gpu-1" defer></script>
 <link rel="stylesheet" href="assets/styles/sections-compact.css?v=zoom-1">
 <link rel="stylesheet" href="assets/styles/service-visuals.css?v=20261126-1">
 <script src="assets/scripts/service-visuals.js?v=20261126-1" defer></script>
@@ -1339,7 +1351,7 @@ main > section { scroll-margin-top: calc(var(--header-height) + 16px); }
 <script type="module" src="assets/scripts/tempo.js?v=audit-20261230"></script>
 <link rel="stylesheet" href="assets/styles/relief.css?v=atelier-4">
 <link rel="stylesheet" href="assets/styles/responsive.css?v=rs6776-1">
-<script src="assets/scripts/relief.js?v=audit-20261230" defer></script>
+<script src="assets/scripts/relief.js?v=gpu-1" defer></script>
 <script data-8b-part="motion-gate">
 if (matchMedia('(prefers-reduced-motion: no-preference)').matches && CSS.supports('animation-timeline: view()')) document.documentElement.setAttribute('data-8b-live', '');
 </script>
@@ -2032,7 +2044,7 @@ addEventListener('load', scan);
 document.addEventListener('animationstart', scan, true);
 })();
 </script>
-<script data-8b-part="scene-script:hero" type="module" src="assets/scripts/tempo-orb.mjs?v=atelier-4"></script>
+<script data-8b-part="scene-script:hero" type="module" src="assets/scripts/tempo-orb.mjs?v=gpu-1"></script>
 <script data-8b-part="scene-script:work" src="assets/scripts/offers-scroll.js?v=atelier-1" defer></script>
 <script data-8b-part="scene-script:again">
 motionKit.scene('again', () => {

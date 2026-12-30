@@ -97,7 +97,7 @@
   setOpen(false);
   select(0);
 
-  const canRender = 'IntersectionObserver' in window && 'WebGL2RenderingContext' in window && location.protocol !== 'file:';
+  const canRender = 'IntersectionObserver' in window && window.can3D;
   let media = null;
   if (canRender && gsap && ScrollTrigger) {
     gsap.registerPlugin(ScrollTrigger);
