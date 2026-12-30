@@ -27,10 +27,20 @@
 
 /* Audit du 30/12/2026 : plus aucun contenu coupé, du téléphone au grand écran. */
 
-/* Profil LinkedIn seul : bandeau entier, puis identité et bouton. */
+/* Profil LinkedIn et avis réunis : la carte reste visible à gauche pendant la lecture des avis. */
+.profile-reviews { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(48px, 7vw, 72px); }
+#temoignages { scroll-margin-top: calc(var(--header-height, 78px) + 24px); }
+body.hermes-on-rail #temoignages { scroll-margin-top: calc(var(--header-height, 78px) + var(--hermes-rail-height, 0px) + 24px); }
+@media (max-width: 760px) { body.hermes-on-rail #temoignages { scroll-margin-top: calc(var(--header-height, 78px) + 24px); } }
+@media (min-width: 1100px) {
+  .profile-reviews { grid-template-columns: minmax(320px, 380px) minmax(0, 1fr); gap: clamp(40px, 5vw, 80px); align-items: start; }
+  .profile-reviews__card { position: sticky; top: calc(var(--header-height, 78px) + 24px); }
+  #temoignages #reviews-title { font-size: clamp(56px, calc(5 * var(--text-vw, 1vw)), 92px); }
+}
+
 #studio.profile-section { padding-block: clamp(56px, 7vw, 100px); }
 .linkedin-profile { max-width: 1000px; margin-inline: auto; }
-@media (min-width: 700px) {
+@media (min-width: 700px) and (max-width: 1099px) {
   .linkedin-profile__body { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 28px; align-items: center; padding: 28px 32px 32px; }
   .linkedin-profile__identity { grid-column: 1; grid-row: 1 / 5; align-self: center; margin-top: 0; }
   .linkedin-profile__identity > img { width: 120px; height: 120px; }
