@@ -124,3 +124,7 @@ body.hermes-on-rail #temoignages { scroll-margin-top: calc(var(--header-height, 
   .learning-demo.has-webgl.is-open .learning-toggle { height: max(480px, calc(100svh - var(--header-height, 78px) - 16px)); }
   .learning-demo.has-webgl { scroll-margin-top: calc(var(--header-height, 78px) + 8px); }
 }
+
+/* Lien vers la page RS6776 dans le bloc certification. */
+#capabilities .service__more { margin-top: 18px; }
+#capabilities .service__more a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }

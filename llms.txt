@@ -15,6 +15,10 @@ Toutes les informations ci-dessous reprennent le contenu publié sur https://pav
 - [Agent IA](https://pavielalexandre.com/#work) : agent conçu pour une tâche précise, avec des accès et des actions cadrés.
 - [Workflows et automatisation](https://pavielalexandre.com/#work) : relier des outils et automatiser des tâches répétitives, avec des contrôles.
 
+## Certification
+
+- [Certification RS6776](https://pavielalexandre.com/certification-professionnelle-rs6776) : compétences évaluées, public, évaluation, validité et préparation.
+
 ## Questions fréquentes
 
 - [Questions fréquentes](https://pavielalexandre.com/#faq) : niveau débutant accepté sans prérequis en code ; exercices concrets et tutorat ; certifications RS6776, RS7283, RS7344 ; démarrage par message WhatsApp.
