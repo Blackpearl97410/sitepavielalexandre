@@ -73,8 +73,8 @@
     });
     enter('.certification-demo', { rotateX: 16, z: -160, y: 70, transformOrigin: '50% 100%' }, 'top 20%');
     enter('.workshop-video', { rotateX: 14, z: -120, y: 50, transformOrigin: '50% 100%' }, 'top 55%');
-    enter('.linkedin-profile', { rotateY: -24, rotateX: 7, z: -160, transformOrigin: '0% 50%' });
-    enter('.reviews__stage', { rotateX: 13, z: -130, transformOrigin: '50% 100%' }, 'top 15%');
+    enter('.linkedin-profile', { rotateX: 12, z: -140, y: 50, transformOrigin: '50% 100%' }, 'top 55%');
+    enter('.reviews__reader', { rotateX: 9, z: -130, transformOrigin: '50% 0%' }, 'top 50%');
     gsap.fromTo('.phone-demo', { '--phone-turn': '-46deg', '--phone-lean': '14deg', '--phone-rise': '90px' }, {
       '--phone-turn': '-15deg', '--phone-lean': '4deg', '--phone-rise': '0px', ease: 'none',
       scrollTrigger: { trigger: '.phone-demo', start: 'top 100%', end: 'top 25%', scrub: .9 }

@@ -10,7 +10,7 @@
 .consent-button:focus-visible, .consent-banner a:focus-visible, [data-cookie-open]:focus-visible { outline: 2px solid #0b7f74; outline-offset: 4px; }
 .consent-banner .consent-more { display: inline-block; margin-top: 14px; color: #526572; font-size: 12px; text-underline-offset: 3px; }
 .consent-video { display: grid; align-content: center; justify-items: center; gap: 12px; min-height: 100%; padding: clamp(18px,3vw,36px); text-align: center; color: #edf4fb; }
-.consent-video h4 { margin: 0; font: 600 clamp(19px,2vw,27px)/1.1 "Gabarito",Arial,sans-serif; }
+.consent-video h4 { margin: 0; font: 600 clamp(19px,calc(2 * var(--text-vw, 1vw)),27px)/1.1 "Gabarito",Arial,sans-serif; }
 .consent-video p { max-width: 44ch; margin: 0; color: #c3ced8; font: 13px/1.5 "Onest",Arial,sans-serif; }
 .consent-video .consent-actions { justify-content: center; margin-top: 4px; }
 .consent-video a { align-self: center; color: #edf4fb; font: 13px "Onest",Arial,sans-serif; text-underline-offset: 4px; }

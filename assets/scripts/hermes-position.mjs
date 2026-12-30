@@ -35,6 +35,16 @@ export function followPage(assistant, dock, navigation) {
     const x = Math.max(gap, width - gap - w);
     const bottom = height - gap;
     const lowerSeat = { left: x, top: bottom - h, right: x + w, bottom };
+    // Téléphone : replié, Hermès tient dans le coin bas, loin des titres qui passent sous le menu.
+    if (narrow.matches && dock.classList.contains('is-compact')) {
+      const floor = consentBox ? consentBox.top - gap : bottom;
+      assistant.style.setProperty('--hermes-x', Math.round(x) + 'px');
+      assistant.style.setProperty('--hermes-y', Math.round(floor - h) + 'px');
+      // La classe reste posée : la marge de l'accueil en dépend, la retirer ferait sauter la page.
+      document.body.classList.add('hermes-on-rail');
+      parked = true;
+      return;
+    }
     let blocked = narrow.matches || lowerSeat.top < headerBottom + gap ||
       (!!consentBox && overlaps(lowerSeat, consentBox));
 
