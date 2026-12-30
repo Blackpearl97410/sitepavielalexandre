@@ -85,7 +85,7 @@ function startOrbit() {
 
   // Le mouvement mécanique démarre dès que possible ; l'orbe 2D reste le secours.
   const upgrade = async () => {
-    if (location.protocol === 'file:' || !('WebGL2RenderingContext' in window) || navigator.connection?.saveData) { setOrbit(true); return; }
+    if (!window.can3D || navigator.connection?.saveData) { setOrbit(true); return; }
     const figure = canvas.closest('.tempo-orb');
     try {
       const { createMovement } = await import('./atelier/mouvement.mjs');

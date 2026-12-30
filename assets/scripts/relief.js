@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const { gsap, ScrollTrigger } = window;
-  const canRender = 'WebGL2RenderingContext' in window && 'IntersectionObserver' in window && location.protocol !== 'file:';
+  const canRender = window.can3D && 'IntersectionObserver' in window;
 
   /* Le nom de la signature est modelé à l'approche du pied de page. */
   const signature = document.querySelector('.signature');
