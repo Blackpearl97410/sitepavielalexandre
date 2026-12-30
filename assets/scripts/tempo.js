@@ -1,5 +1,5 @@
 import { chapters, paths, replies } from './tempo-scenario.mjs?v=hermes-calme';
-import { followPage } from './hermes-position.mjs?v=hermes-calme';
+import { followPage } from './hermes-position.mjs?v=audit-20261230';
 
 (() => {
   'use strict';
@@ -32,9 +32,10 @@ import { followPage } from './hermes-position.mjs?v=hermes-calme';
   let scrollFrame = 0;
   let nextScene;
   let sceneTimer;
-  // Écran étroit ou bas : passé l'accueil, Hermès se replie pour ne pas masquer les titres.
+  // Passé l'accueil, Hermès se replie pour ne masquer ni titre ni champ.
+  // Écran moyen ou bas : il reste replié dès l'accueil, où il toucherait le titre.
   // Dès que le visiteur touche au bouton, c'est son choix qui compte.
-  const crowded = matchMedia('(max-width: 1099px), (max-height: 700px)');
+  const crowded = matchMedia('(min-width: 761px) and (max-width: 1099px), (min-width: 761px) and (max-height: 700px)');
   let chosen = false;
   const typeset = text => text.replace(/ (?=[?!:;»])/g, '\u00a0');
 
@@ -100,9 +101,10 @@ import { followPage } from './hermes-position.mjs?v=hermes-calme';
 
   function updateScene() {
     scrollFrame = 0;
-    const overHero = scenes[0].section.getBoundingClientRect().bottom > navigation.offsetHeight;
+    const heroBottom = scenes[0].section.getBoundingClientRect().bottom;
+    const overHero = heroBottom > navigation.offsetHeight;
     document.body.classList.toggle('tempo-over-hero', overHero);
-    if (!chosen && !dock.hidden && !dock.contains(document.activeElement)) setCompact(crowded.matches && !overHero);
+    if (!chosen && !dock.hidden && !dock.contains(document.activeElement)) setCompact(crowded.matches || heroBottom < window.innerHeight * .7);
     const readingLine = window.innerHeight * 0.43;
     let current = scenes[0];
     for (const scene of scenes) {

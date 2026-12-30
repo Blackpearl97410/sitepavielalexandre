@@ -9,6 +9,9 @@ import { createLook } from './atelier/matieres.mjs';
 
 const UP = new THREE.Vector3(0, 1, 0), focus = new THREE.Vector3();
 const WIDTH = 4.5, DEPTH = 2.15, STEP = 1.62;
+// Carte de face : elle avance devant la pile, puis se redresse parallèlement à l'écran.
+const ADVANCE = 3, UPRIGHT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
+const spot = new THREE.Vector3(), turn = new THREE.Quaternion(), unturn = new THREE.Quaternion();
 
 function createMaterials(look) {
   const turned = turnedMap();
@@ -153,7 +156,7 @@ export async function createLearningScene({ demo, toggle, steps, onFallback }) {
   toggle.prepend(canvas); demo.classList.add('has-webgl');
   const map = demo.querySelector('.learning-map');
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(21, 1, 1, 140);
-  let targetOpen = 0, selected = 0, open = 0, arrival = reducedMotion.matches ? 1 : 0, clock = 0, disposed = false, size = [1, 1], shift = 0;
+  let targetOpen = 0, selected = 0, faced = -1, open = 0, arrival = reducedMotion.matches ? 1 : 0, clock = 0, disposed = false, size = [1, 1], shift = 0;
   const view = { yaw: 0, pitch: 0 };
   const restore = () => { if (disposed) return; disposed = true; demo.classList.remove('has-webgl'); canvas.remove(); onFallback?.(); };
   const look = createLook({ steps: lowPower ? 12 : 20, rays: lowPower ? 7 : 14 });
@@ -182,7 +185,7 @@ export async function createLearningScene({ demo, toggle, steps, onFallback }) {
     const material = look.real(new THREE.MeshPhysicalMaterial({ map: texture, metalnessMap: finishMap, roughnessMap: finishMap, normalMap, normalScale: new THREE.Vector2(.8, .8), displacementMap, displacementScale: .026, displacementBias: -.0065, metalness: 1, roughness: 1, clearcoat: .55, clearcoatRoughness: .09, clearcoatNormalMap: normalMap, clearcoatNormalScale: new THREE.Vector2(.5, .5), envMap: scene.environment, envMapIntensity: .3, emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: 0 }), { scale: .8, lift: .0016, rough: .3, wear: .3, coat: .8, smudge: .14 });
     const label = lying(part(face, material, { cast: false })); label.position.y = .1005; group.add(label);
     const object = OBJECTS[index](materials); object.g.position.set(-1.22, .1, 0); group.add(object.g);
-    return { group, object, material, on: index === 0 ? 1 : 0 };
+    return { group, object, material, on: index === 0 ? 1 : 0, face: 0, rest: new THREE.Vector3() };
   });
 
   // Présentoir tourné : tranche cannelée comme la lunette de l'accueil.
@@ -209,21 +212,6 @@ export async function createLearningScene({ demo, toggle, steps, onFallback }) {
       view.yaw = damp(view.yaw, pointer.x * .2, 3.5, dt); view.pitch = damp(view.pitch, pointer.y * .07, 3.5, dt);
     }
     if (Math.abs(open - targetOpen) < .0005) open = targetOpen;
-    const landing = 1 - easeOut(arrival);
-    cards.forEach((card, i) => {
-      const goal = i === selected ? 1 : 0; card.on = still ? goal : damp(card.on, goal, 6, dt);
-      // Les plaques se séparent de haut en bas, avec un léger retard entre chacune.
-      const lift = smooth(clamp01(open * 1.35 - i * .0875)), on = smooth(card.on), rank = 4 - i;
-      const float = still ? 0 : Math.sin(clock * .9 + i * 1.1) * .035 * lift;
-      card.group.position.set((i - 2) * -.16 * lift + .22 * on * lift, rank * (.27 + lift * (STEP - .27)) + float + .1 * on * lift + landing * (rank + 1) * 1.1, .42 * on * lift);
-      card.group.rotation.set(-.05 * on * lift, (i - 2) * .05 * lift + landing * (i % 2 ? .7 : -.7), Math.sin(clock * .7 + i) * .012 * lift);
-      const visible = i === 0 ? 1 : smooth(open * 2.4 - .35);
-      card.object.g.scale.setScalar(Math.max(.001, visible)); card.object.g.visible = visible > .01;
-      card.object.animate(clock, on * (still ? 0 : 1));
-      card.material.color.copy(dim).lerp(bright, on); card.material.emissiveIntensity = .07 + .12 * on;
-    });
-    const active = cards[selected].group.position;
-    accent.position.lerp(new THREE.Vector3(active.x - .4, active.y + 1.05, active.z + 1.3), still ? 1 : 1 - Math.exp(-6 * dt)); accent.intensity = 6 * open;
     assembly.rotation.y = -.42 + view.yaw + (still ? 0 : Math.sin(clock * .35) * .05) + open * .1;
     stand.rotation.y = clock * .12; ground.material.opacity = .26 - .15 * open;
     scene.environmentRotation.y = view.yaw * 1.8 + (still ? 0 : Math.sin(clock * .3) * .18) + open * .5;
@@ -234,16 +222,63 @@ export async function createLearningScene({ demo, toggle, steps, onFallback }) {
     const elevation = .6 - spread * .2 + view.pitch, heading = .1, target = .45 + spread * 2.85;
     camera.position.set(Math.sin(heading) * Math.cos(elevation) * distance, target + Math.sin(elevation) * distance, Math.cos(heading) * Math.cos(elevation) * distance);
     look.moveLamp({ x: 0, y: target, z: 0 });
+    camera.lookAt(0, target, 0); camera.aspect = aspect; camera.setViewOffset(width, height, offset / 2, 0, width, height);
+    camera.updateMatrixWorld(); assembly.updateMatrixWorld(); unturn.copy(assembly.quaternion).invert();
+    const landing = 1 - easeOut(arrival);
+    // Cadre court : les plaques tombent de moins haut, pour rester entières dans le canvas.
+    const drop = canvas.closest('.is-scrolly') ? .8 : .22;
+    cards.forEach((card, i) => {
+      const goal = i === selected ? 1 : 0; card.on = still ? goal : damp(card.on, goal, 6, dt);
+      // Les plaques se séparent de haut en bas, avec un léger retard entre chacune.
+      const lift = smooth(clamp01(open * 1.35 - i * .0875)), on = smooth(card.on), rank = 4 - i;
+      const float = still ? 0 : Math.sin(clock * .9 + i * 1.1) * .035 * lift;
+      card.group.position.set((i - 2) * -.16 * lift + .22 * on * lift, rank * (.27 + lift * (STEP - .27)) + float + .1 * on * lift + landing * (rank + 1) * drop, .42 * on * lift);
+      card.group.rotation.set(-.05 * on * lift, (i - 2) * .05 * lift + landing * (i % 2 ? .7 : -.7), Math.sin(clock * .7 + i) * .012 * lift);
+      card.rest.copy(card.group.position);
+      const facing = i === faced && open > .6 ? 1 : 0; card.face = still ? facing : damp(card.face, facing, 6.5, dt);
+      if (card.face > .001) {
+        // Avancer d'abord, pivoter ensuite : la carte ne traverse jamais ses voisines.
+        const forth = smooth(clamp01(card.face * 1.7)), upright = smooth(clamp01(card.face * 1.45 - .4));
+        const depth = distance - ADVANCE, half = depth * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+        assembly.localToWorld(spot.copy(card.rest)).applyMatrix4(camera.matrixWorldInverse);
+        // Bornée au cadre : la première et la dernière carte restent entières.
+        const room = Math.max(0, half - DEPTH / 2);
+        spot.x *= .35; spot.y = THREE.MathUtils.clamp(spot.y, -Math.max(0, room - half * 130 / height), Math.max(0, room - half * 28 / height)); spot.z = -depth;
+        assembly.worldToLocal(spot.applyMatrix4(camera.matrixWorld));
+        card.group.position.lerp(spot, forth);
+        card.group.quaternion.slerp(turn.copy(unturn).multiply(camera.quaternion).multiply(UPRIGHT), upright);
+      }
+      const visible = i === 0 ? 1 : smooth(open * 2.4 - .35);
+      card.object.g.scale.setScalar(Math.max(.001, visible)); card.object.g.visible = visible > .01;
+      card.object.animate(clock, on * (still ? 0 : 1));
+      card.material.color.copy(dim).lerp(bright, on); card.material.emissiveIntensity = .07 + .12 * on;
+    });
+    const active = cards[selected].group.position;
+    accent.position.lerp(new THREE.Vector3(active.x - .4, active.y + 1.05, active.z + 1.3), still ? 1 : 1 - Math.exp(-6 * dt)); accent.intensity = 6 * open;
     // Le point suit l'étape choisie ; le reste de la pile s'estompe à peine.
     if (optics) { optics.focus(camera.position.distanceTo(focus.set(-.6, active.y + .35, active.z + .7).applyAxisAngle(UP, assembly.rotation.y))); optics.setAperture(9 + 7 * open); }
-    camera.lookAt(0, target, 0); camera.aspect = aspect; camera.setViewOffset(width, height, offset / 2, 0, width, height);
     return !still;
+  }
+  /** Carte visée par le pointeur, ou -1. Les bandes suivent la pile au repos : une carte qui se tourne ne fuit pas le curseur. */
+  function pick(clientX, clientY) {
+    if (open < .6) return -1;
+    const box = canvas.getBoundingClientRect(), x = clientX - box.left, y = clientY - box.top;
+    const at = (card, side) => { assembly.localToWorld(spot.set(card.rest.x + side * WIDTH / 2, card.rest.y + .15, card.rest.z)).project(camera); return [(spot.x + 1) / 2 * box.width, (1 - spot.y) / 2 * box.height]; };
+    const lines = cards.map(card => {
+      const [x0, y0] = at(card, -1), [x1, y1] = at(card, 1), margin = (x1 - x0) * .06;
+      return { inside: x > x0 - margin && x < x1 + margin, y: y0 + (y1 - y0) * (x - x0) / (x1 - x0) };
+    });
+    const band = (lines[4].y - lines[0].y) / 8;
+    return lines.findIndex(line => line.inside && Math.abs(y - line.y) <= band);
   }
   await stage.start();
   return {
     setOpen(value) { targetOpen = value ? 1 : 0; measure(); stage.request(); },
     setProgress(value) { targetOpen = clamp01(value); stage.request(); },
     select(index) { selected = index; stage.request(); },
+    /** Tourne une carte face au visiteur ; -1 la remet à sa place. */
+    face(index) { faced = index; stage.request(); },
+    pick,
     dispose() { stage.dispose(); restore(); }
   };
 }

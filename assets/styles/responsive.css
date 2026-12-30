@@ -24,3 +24,93 @@
   #footer .footer__grid { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); column-gap: 14px; }
   #footer .m-link-2 { min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
 }
+
+/* Audit du 30/12/2026 : plus aucun contenu coupé, du téléphone au grand écran. */
+
+/* Profil LinkedIn seul : bandeau entier, puis identité et bouton. */
+#studio.profile-section { padding-block: clamp(56px, 7vw, 100px); }
+.linkedin-profile { max-width: 1000px; margin-inline: auto; }
+@media (min-width: 700px) {
+  .linkedin-profile__body { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 28px; align-items: center; padding: 28px 32px 32px; }
+  .linkedin-profile__identity { grid-column: 1; grid-row: 1 / 5; align-self: center; margin-top: 0; }
+  .linkedin-profile__identity > img { width: 120px; height: 120px; }
+  .linkedin-profile__network { position: absolute; right: 0; bottom: 4px; box-shadow: 0 0 0 3px #fff; }
+  .linkedin-profile__body > :not(.linkedin-profile__identity, .linkedin-profile__link) { grid-column: 2; }
+  .linkedin-profile .linkedin-profile__label { margin-top: 0; }
+  .linkedin-profile h2 { margin-top: 8px; }
+  .linkedin-profile .m-text-5 { margin-top: 6px; }
+  .linkedin-profile__skills { grid-row: 5; margin-top: 16px; }
+  .linkedin-profile__link { grid-column: 3; grid-row: 1 / 6; gap: 14px; margin-top: 0; white-space: nowrap; }
+}
+
+/* Accueil : le titre suit aussi la hauteur, les boutons restent visibles sur un portable. */
+@media (min-width: 900px) {
+  #hero-title { font-size: clamp(60px, min(calc(8.6 * var(--text-vw, 1vw)), calc(16.5 * var(--text-svh, 1svh))), 166px); }
+}
+@media (min-width: 900px) and (max-height: 760px) {
+  #hero.tempo-hero { min-height: max(100svh, 540px); padding-top: calc(var(--header-height) + 20px); padding-bottom: 84px; }
+  .tempo-hero__byline { margin-bottom: 18px; }
+  .tempo-hero__lead { margin-top: 20px; font-size: 17px; }
+  .tempo-hero__actions { margin-top: 18px; }
+}
+
+/* Offres, tablette : le texte d'introduction ne passe plus sous la carte. */
+@media (min-width: 700px) and (max-width: 1099px) {
+  #work.offers-catalog.offers-deck .work__lead { width: 25%; }
+  #work.offers-catalog.offers-deck .work__window { left: 51%; }
+}
+
+/* Vidéo en attente d'accord : le cadre prend la hauteur du texte et des boutons. */
+.certification-demo__player:not(.is-enabled) { display: grid; aspect-ratio: auto; min-height: min(100%, 300px); }
+
+/* Boîte à outils : la bande va d'un bord à l'autre de l'écran et s'estompe, sans coupe nette. */
+#outils .tools-rail { margin-inline: calc(-1 * var(--space-1)); --edge: clamp(20px, 5vw, 90px); -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--edge), #000 calc(100% - var(--edge)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--edge), #000 calc(100% - var(--edge)), transparent); }
+#outils .tools-rail__track { padding-inline-start: var(--edge); }
+
+/* Certification : texte et infographie côte à côte, l'image tient entière dans l'écran. */
+@media (min-width: 1000px) {
+  #capabilities .service--certification { grid-template-columns: minmax(0, .5fr) minmax(0, 1fr); align-items: center; gap: clamp(24px, 3vw, 48px); }
+  #capabilities .service--certification .service__text { display: flex; flex-direction: column; gap: 18px; }
+  #capabilities .service--certification .service__media { width: min(100%, calc((100svh - var(--header-height, 78px) - 150px) * 16 / 9)); justify-self: end; }
+}
+
+/* Téléphone : l'ombre s'arrête au bord de l'écran, pas au bord de la colonne. */
+@media (max-width: 699px) {
+  .phone-demo { margin-inline: calc(-1 * var(--space-1)); padding-inline: var(--space-1); }
+}
+
+/* Signature : le nom reste entier, les deux blocs se placent dessous. */
+@media (min-width: 900px) {
+  .signature__scene { height: calc(38vw + 350px); }
+  .signature__name > span:first-child { top: 1.4vw; }
+  .signature__name > span:last-child { top: 16.8vw; }
+  #footer .signature__portrait { width: min(43vw, 860px); height: 95%; }
+  .signature__intro, .signature__contact { bottom: 28px; }
+  .signature__message { text-wrap: balance; }
+  .signature__message br { display: none; }
+}
+
+/* Hermès replié sur téléphone : une pastille, sans bouton supplémentaire. */
+@media (max-width: 760px) {
+  .tempo-dock.is-compact { grid-template-columns: auto; }
+  .tempo-dock.is-compact .tempo-dock__toggle { display: none; }
+  .is-compact .tempo-launcher { min-width: 56px; justify-content: center; padding: 2px; }
+  body.hermes-on-rail main > section { scroll-margin-top: calc(var(--header-height) + 16px); }
+}
+
+/* Questions : section repliée par défaut, une ligne à ouvrir. */
+#faq { display: block; }
+#faq .faq__all > summary { gap: 24px; padding-block: 0; border-radius: 12px; }
+#faq .faq__all > summary:focus-visible { outline: 3px solid var(--color-3); outline-offset: 8px; }
+#faq .faq__all > summary > .faq__mark { width: clamp(44px, 4.4vw, 64px); height: clamp(44px, 4.4vw, 64px); }
+#faq .faq__all > summary > .faq__mark::after { width: 30%; height: 30%; }
+#faq .faq__all:not([open]) .faq__item .faq__mark::after { transform: none; }
+#faq .faq__all[open] .faq__item:not([open]) .faq__mark::after { transform: none; }
+#faq .faq__list { margin-top: clamp(28px, 4vw, 56px); }
+@media (min-width: 900px) { #faq .faq__list { margin-left: 41.6%; } }
+
+/* Fenêtre basse ou zoomée : la vue 3D ouverte tient entre l'en-tête et le bas de l'écran. */
+@media (min-width: 1100px) and (max-height: 810px) {
+  .learning-demo.has-webgl.is-open .learning-toggle { height: max(480px, calc(100svh - var(--header-height, 78px) - 16px)); }
+  .learning-demo.has-webgl { scroll-margin-top: calc(var(--header-height, 78px) + 8px); }
+}
