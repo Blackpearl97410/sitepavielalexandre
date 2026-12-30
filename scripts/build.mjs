@@ -7,9 +7,11 @@ import { protectPage } from './security.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const output = resolve(root, 'dist');
-const requiredPages = ['index.html', 'mentions-legales.html', 'cgv.html', 'cgu.html', 'confidentialite.html', 'cookies.html', 'merci.html'];
+const requiredPages = ['index.html', 'mentions-legales.html', 'cgv.html', 'cgu.html', 'confidentialite.html', 'cookies.html', 'merci.html', 'certification-professionnelle-rs6776.html'];
+// Anciennes adresses encore connues de Google : redirection vers le contenu actuel.
+const redirects = ['services.html', 'video-corporateentreprise.html', 'videos-personnalisees.html', 'animation-dimage-creation-and-montage-video-avec-lia.html', 'la-generation-dimage-avec-lintelligence-artificielle-.html'];
 const rootFiles = new Set([
-  ...requiredPages, '404.html', '.nojekyll', 'CNAME', 'LICENSE', 'CREDITS.md',
+  ...requiredPages, ...redirects, '404.html', '.nojekyll', 'CNAME', 'LICENSE', 'CREDITS.md',
   'robots.txt', 'sitemap.xml', 'llms.txt', 'favicon.ico', 'favicon-48.png',
   'apple-touch-icon.png', 'google4b7966b6d89d8450.html'
 ]);
@@ -35,11 +37,12 @@ function checkReference(file, value) {
   const url = new URL(value, `https://site.invalid/${file}`);
   if (url.origin !== 'https://site.invalid' || value.startsWith('#')) return;
   const target = decodeURIComponent(url.pathname.slice(1));
-  if (!existsSync(resolve(output, target))) throw new Error(`${file} : fichier requis absent (${value})`);
+  // GitHub Pages sert /page depuis page.html.
+  if (!existsSync(resolve(output, target)) && !existsSync(resolve(output, `${target}.html`))) throw new Error(`${file} : fichier requis absent (${value})`);
 }
 
 try {
-  for (const page of requiredPages) {
+  for (const page of [...requiredPages, ...redirects]) {
     if (!files.includes(page)) throw new Error(`Page requise non suivie par Git : ${page}`);
   }
   rmSync(output, { recursive: true, force: true });

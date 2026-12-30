@@ -32,6 +32,10 @@ li + li { margin-top: 10px; }
 .legal-footer > p { margin-top: 24px; font-size: 12px; color: var(--muted); }
 .privacy-state { margin: 22px 0; padding: 20px; border: 1px solid #cfdae3; border-radius: 18px; background: #fff; }
 .privacy-state p { margin: 0; }
+.page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 26px; }
+.page-actions a { display: inline-flex; align-items: center; min-height: 44px; }
+.page-actions .page-cta { padding: 10px 22px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; text-decoration: none; }
+.page-actions .page-cta:hover { background: var(--accent); }
 .legal-source { color: var(--muted); font-size: 12px; }
 @media(max-width:540px) { .legal-header { padding: 22px 20px; }.legal-content { padding: 44px 20px; }.legal-intro { font-size: 18px; }.legal-footer { padding-inline: 20px; }h2 { font-size: 24px; } }
 @media(max-width:767px),(pointer:coarse) { .legal-brand,.legal-home { display: inline-flex; align-items: center; min-height: 44px; } }
